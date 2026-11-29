@@ -100,15 +100,15 @@ public class NotificationMessageContentServiceUnitTests
     }
 
     [Fact]
-    public async Task RestoreAsync_PlainContent_IsLegacy()
+    public async Task RestoreAsync_ContentNotStored_IsLeftOnTheMessage()
     {
         var service = CreateService();
-        var message = CreateEmailMessage("OrderPaidEmailNotification", "body created before the upgrade");
+        var message = CreateEmailMessage("OrderPaidEmailNotification", "body of a message saved directly");
 
         var result = await service.RestoreAsync(message);
 
-        Assert.Equal(NotificationContentRestoreResult.Legacy, result);
-        Assert.Equal("body created before the upgrade", message.Body);
+        Assert.Equal(NotificationContentRestoreResult.Restored, result);
+        Assert.Equal("body of a message saved directly", message.Body);
     }
 
     [Fact]

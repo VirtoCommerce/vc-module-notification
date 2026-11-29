@@ -263,8 +263,11 @@ public class NotificationsController : Controller
             }
             else
             {
-                // Created before content isolation: the content is still on the message.
+                // The content never went through the protected store (the message was saved directly):
+                // move it there before the copy is saved, so the journal and its events only see the marker.
                 message.Id = targetMessageId;
+                await _notificationMessageContentService.StoreAsync(message);
+                copiedContentIds.Add(targetMessageId);
             }
         }
 

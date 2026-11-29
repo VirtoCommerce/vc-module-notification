@@ -390,10 +390,6 @@
       "title": "Programación de limpieza del contenido caducado",
       "description": "Expresión cron de la tarea que elimina el contenido caducado de los mensajes"
     },
-    "Notifications.Content.BackfillCompleted": {
-      "title": "Limpieza inicial del contenido completada",
-      "description": "Se activa cuando se han ocultado los mensajes creados antes del aislamiento del contenido"
-    },
     "Notifications.Journal.RetentionEnabled": {
       "title": "Eliminar entradas antiguas del registro",
       "description": "Ejecuta una tarea en segundo plano que elimina las entradas del registro más antiguas que el período de retención"

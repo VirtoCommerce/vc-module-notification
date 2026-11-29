@@ -180,7 +180,7 @@ public class NotificationSenderContentIsolationUnitTests
     }
 
     [Fact]
-    public async Task TrySendNotificationMessageAsync_LegacyMessage_IsDeliveredFromBody_ThenRedacted()
+    public async Task TrySendNotificationMessageAsync_MessageSavedDirectly_IsDeliveredFromBody_ThenRedacted()
     {
         _journalRow = new EmailNotificationMessage
         {
@@ -199,11 +199,11 @@ public class NotificationSenderContentIsolationUnitTests
     }
 
     [Fact]
-    public async Task TrySendNotificationMessageAsync_LegacyMessage_ProviderError_MovesContentToProtectedStore()
+    public async Task TrySendNotificationMessageAsync_MessageSavedDirectly_ProviderError_SavesMarkerOnly()
     {
         _journalRow = new EmailNotificationMessage
         {
-            Id = "legacy-1",
+            Id = "direct-1",
             NotificationType = nameof(ResetPasswordEmailNotification),
             To = "to@example.com",
             Subject = "Reset password link",
@@ -212,21 +212,13 @@ public class NotificationSenderContentIsolationUnitTests
         _messageSenderMock
             .Setup(x => x.SendNotificationAsync(It.IsAny<NotificationMessage>()))
             .ThrowsAsync(new SmtpException("Mailbox unavailable"));
-        var contentService = TestContent.CreateContentService(_contentRepository, _dataProtectionProvider);
 
-        var result = await CreateSender().TrySendNotificationMessageAsync("legacy-1");
+        var result = await CreateSender().TrySendNotificationMessageAsync("direct-1");
 
         Assert.False(result.IsSuccess);
         Assert.Equal(NotificationMessageStatus.Error, _journalRow.Status);
-        Assert.Equal(ModuleConstants.MessageContent.CreateReference("legacy-1"), _journalRow.Body);
-        Assert.Single(_savedBodies);
+        Assert.Equal(ModuleConstants.MessageContent.CreateReference("direct-1"), _journalRow.Body);
         Assert.All(_savedBodies, body => Assert.DoesNotContain("token=", body));
-
-        // The content is kept encrypted for a resend.
-        Assert.DoesNotContain("token=", _contentRepository.Store["legacy-1"].ProtectedContent);
-        var restored = (EmailNotificationMessage)_journalRow.Clone();
-        Assert.Equal(NotificationContentRestoreResult.Restored, await contentService.RestoreAsync(restored));
-        Assert.Contains(ResetLink, restored.Body);
     }
 
     private NotificationSender CreateSender()

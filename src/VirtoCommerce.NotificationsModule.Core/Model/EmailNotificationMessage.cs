@@ -51,20 +51,24 @@ public class EmailNotificationMessage : NotificationMessage
     /// Stored and returned as a "[REDACTED]" marker; the rendered body exists only during delivery.
     /// </summary>
     [Obsolete("Journal APIs return a \"[REDACTED]\" marker. The rendered body is kept in a separate protected store until delivery " +
-              "and is set here only while the message is passed to INotificationMessageSender. Will be removed from the API model in 4.0.",
-              DiagnosticId = "VCNOTIF001")]
+              "and is set here only while the message is passed to INotificationMessageSender.",
+              DiagnosticId = "VC0016", UrlFormat = "https://docs.virtocommerce.org/products/products-virto3-versions")]
     public string Body { get; set; }
 
     public IList<EmailAttachment> Attachments { get; set; }
 
     public override string GetRenderedContent()
     {
+        #pragma warning disable VC0016
         return Body;
+        #pragma warning restore VC0016
     }
 
     public override void SetRenderedContent(string content)
     {
+        #pragma warning disable VC0016
         Body = content;
+        #pragma warning restore VC0016
     }
 
     #region ICloneable members

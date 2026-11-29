@@ -122,15 +122,6 @@ public static class ModuleConstants
                 DefaultValue = "* * * * *",
             };
 
-            public static SettingDescriptor BackfillCompleted { get; } = new()
-            {
-                Name = "Notifications.Content.BackfillCompleted",
-                GroupName = "Notifications|Content",
-                ValueType = SettingValueType.Boolean,
-                DefaultValue = false,
-                IsHidden = true,
-            };
-
             public static IEnumerable<SettingDescriptor> ContentSettings
             {
                 get
@@ -140,7 +131,6 @@ public static class ModuleConstants
                     yield return SensitiveTypes;
                     yield return PurgeEnabled;
                     yield return PurgeCron;
-                    yield return BackfillCompleted;
                 }
             }
         }

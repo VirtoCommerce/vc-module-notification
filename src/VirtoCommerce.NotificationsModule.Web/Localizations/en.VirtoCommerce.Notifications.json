@@ -390,10 +390,6 @@
       "title": "Expired content cleanup schedule",
       "description": "Cron expression for the job that deletes expired message content"
     },
-    "Notifications.Content.BackfillCompleted": {
-      "title": "Content backfill completed",
-      "description": "Set when messages created before content isolation have been redacted"
-    },
     "Notifications.Journal.RetentionEnabled": {
       "title": "Delete old journal entries",
       "description": "Runs a background job that deletes journal entries older than the journal retention period"

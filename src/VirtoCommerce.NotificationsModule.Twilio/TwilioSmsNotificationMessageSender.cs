@@ -39,7 +39,9 @@ namespace VirtoCommerce.NotificationsModule.Twilio
             try
             {
                 await MessageResource.CreateAsync(
+                    #pragma warning disable VC0016
                     body: smsNotificationMessage.Message,
+                    #pragma warning restore VC0016
                     from: new PhoneNumber(_smsSendingOptions.SmsDefaultSender),
                     to: smsNotificationMessage.Number
                 );

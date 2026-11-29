@@ -37,7 +37,7 @@ public static class TestContent
         var contentService = new Mock<INotificationMessageContentService>();
         contentService
             .Setup(x => x.RestoreAsync(It.IsAny<NotificationMessage>()))
-            .ReturnsAsync(NotificationContentRestoreResult.Legacy);
+            .ReturnsAsync(NotificationContentRestoreResult.Restored);
 
         return contentService;
     }

@@ -36,7 +36,9 @@ namespace VirtoCommerce.NotificationsModule.Core.Model
                     Model = this,
                 };
 
+                #pragma warning disable VC0016
                 smsNotificationMessage.Message = await render.RenderAsync(renderContext);
+                #pragma warning restore VC0016
             }
             smsNotificationMessage.Number = Number;
         }

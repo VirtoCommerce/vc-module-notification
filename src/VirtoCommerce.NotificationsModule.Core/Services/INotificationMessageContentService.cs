@@ -43,14 +43,9 @@ public interface INotificationMessageContentService
 public enum NotificationContentRestoreResult
 {
     /// <summary>
-    /// The content was read from the protected store and set on the message.
+    /// The message holds its content: read from the protected store, or never moved there (the message was saved directly).
     /// </summary>
     Restored,
-
-    /// <summary>
-    /// The message still holds rendered content (created before the protected store existed); nothing to restore.
-    /// </summary>
-    Legacy,
 
     /// <summary>
     /// The content expired, was deleted, or can't be decrypted (for example, the Data Protection key ring isn't shared).

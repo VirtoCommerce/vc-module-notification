@@ -69,11 +69,11 @@ public class NotificationsControllerResendUnitTests
     }
 
     [Fact]
-    public async Task Resend_RedactedLegacyMessage_Returns409()
+    public async Task Resend_RedactedByMigration_Returns409()
     {
         var message = new EmailNotificationMessage
         {
-            Id = "legacy-1",
+            Id = "redacted-1",
             NotificationType = "ResetPasswordEmailNotification",
             Status = NotificationMessageStatus.Sent,
             Body = ModuleConstants.MessageContent.RedactedMarker,
@@ -84,6 +84,26 @@ public class NotificationsControllerResendUnitTests
 
         Assert.IsType<ConflictObjectResult>(result);
         Assert.Null(_savedMessages);
+    }
+
+    [Fact]
+    public async Task Resend_ContentNotStored_MovesContentToStoreBeforeSave()
+    {
+        var message = new EmailNotificationMessage
+        {
+            Id = "direct-1",
+            NotificationType = "ResetPasswordEmailNotification",
+            Status = NotificationMessageStatus.Error,
+            Body = "Reset link with token=abc",
+        };
+        _messageServiceMock.Setup(x => x.GetNotificationsMessageByIds(It.IsAny<string[]>())).ReturnsAsync([message]);
+
+        var result = await CreateController().ResendNotifications([message.Id]);
+
+        Assert.IsType<OkResult>(result);
+        var clone = (EmailNotificationMessage)Assert.Single(_savedMessages);
+        Assert.Equal(ModuleConstants.MessageContent.CreateReference(clone.Id), clone.Body);
+        Assert.DoesNotContain("token=", _contentRepository.Store[clone.Id].ProtectedContent);
     }
 
     private async Task<EmailNotificationMessage> CreateStoredMessageAsync(string content)

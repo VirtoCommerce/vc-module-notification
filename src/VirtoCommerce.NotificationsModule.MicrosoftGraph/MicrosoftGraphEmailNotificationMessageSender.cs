@@ -39,7 +39,9 @@ public class MicrosoftGraphEmailNotificationMessageSender(
             var graphMessage = new Message
             {
                 Subject = emailNotificationMessage.Subject,
+                #pragma warning disable VC0016
                 Body = new ItemBody { ContentType = BodyType.Html, Content = emailNotificationMessage.Body },
+                #pragma warning restore VC0016
                 From = NewRecipient(emailNotificationMessage.From),
                 ToRecipients = [NewRecipient(emailNotificationMessage.To)],
                 CcRecipients = emailNotificationMessage.CC?.Select(NewRecipient).ToList() ?? [],

@@ -37,11 +37,6 @@ public class InMemoryNotificationMessageContentRepository : INotificationMessage
         return Task.FromResult(expired.Count);
     }
 
-    public Task<int> RedactLegacyContentAsync(string marker, int batchSize, CancellationToken cancellationToken)
-    {
-        return Task.FromResult(0);
-    }
-
     /// <summary>
     /// Journal entries as message id and creation time, for the journal retention job.
     /// </summary>

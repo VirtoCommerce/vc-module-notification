@@ -19,12 +19,6 @@ public interface INotificationMessageContentRepository : IRepository
     Task<int> DeleteExpiredAsync(DateTime utcNow, int batchSize, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Replaces the rendered content of finished messages created before the protected store existed with the
-    /// redaction marker. Returns the number of updated messages; call until it returns 0.
-    /// </summary>
-    Task<int> RedactLegacyContentAsync(string marker, int batchSize, CancellationToken cancellationToken);
-
-    /// <summary>
     /// Deletes journal entries created before <paramref name="createdBefore"/>, with their attachments (database cascade)
     /// and any stored content. Returns the number of deleted entries; call until it returns 0.
     /// </summary>

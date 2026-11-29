@@ -70,7 +70,9 @@ namespace VirtoCommerce.NotificationsModule.SendGrid
             {
                 From = fromAddress,
                 Subject = emailNotificationMessage.Subject,
+                #pragma warning disable VC0016
                 HtmlContent = emailNotificationMessage.Body,
+                #pragma warning restore VC0016
             };
 
             var replyTo = emailNotificationMessage.ReplyTo ?? _emailSendingOptions.DefaultReplyTo;

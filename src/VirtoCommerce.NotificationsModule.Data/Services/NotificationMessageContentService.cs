@@ -83,12 +83,13 @@ public class NotificationMessageContentService(
     {
         if (!message.IsContentRedacted())
         {
-            return NotificationContentRestoreResult.Legacy;
+            // The content never went through the protected store (the message was saved directly): it is already here.
+            return NotificationContentRestoreResult.Restored;
         }
 
         if (!message.HasContentReference())
         {
-            // Plain marker: the content was redacted by the backfill and is gone.
+            // Plain marker: the content was redacted by the upgrade migration and is gone.
             return NotificationContentRestoreResult.Unavailable;
         }
 

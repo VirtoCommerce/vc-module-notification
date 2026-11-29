@@ -157,7 +157,6 @@ public class Module : IModule, IExportSupport, IImportSupport, IHasConfiguration
         // Payloads carry ids only. Not triggerable by name: sending and reset jobs must not be started with arbitrary input.
         serviceCollection.AddBackgroundJob<SendResetPasswordNotificationJob>(triggerable: false);
         serviceCollection.AddBackgroundJob<SendNotificationMessageJob>(triggerable: false);
-        serviceCollection.AddBackgroundJob<BackfillNotificationContentJob>(triggerable: false);
         serviceCollection.AddRecurringJob<PurgeNotificationContentJob, PurgeNotificationContentPayload>(schedule => schedule
             .WithId("Notifications.PurgeContent")
             .FromSettings(ModuleConstants.Settings.Content.PurgeEnabled, ModuleConstants.Settings.Content.PurgeCron));
@@ -232,35 +231,7 @@ public class Module : IModule, IExportSupport, IImportSupport, IHasConfiguration
                 return x;
             }).ToArray();
             notificationService.SaveChangesAsync(allRegisteredNotifications).GetAwaiter().GetResult();
-
-            // Fire and forget: errors are logged and the backfill is enqueued again on the next start.
-            _ = EnqueueContentBackfillAsync(appBuilder.ApplicationServices);
         });
-    }
-
-    /// <summary>
-    /// Once per installation: redact content that messages created before content isolation still hold.
-    /// </summary>
-    private static async Task EnqueueContentBackfillAsync(IServiceProvider serviceProvider)
-    {
-        using var scope = serviceProvider.CreateScope();
-        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Module>>();
-
-        try
-        {
-            var settingsManager = scope.ServiceProvider.GetRequiredService<ISettingsManager>();
-            if (await settingsManager.GetValueAsync<bool>(ModuleConstants.Settings.Content.BackfillCompleted))
-            {
-                return;
-            }
-
-            await BackgroundJob.Enqueue<BackfillNotificationContentJob>(new BackfillNotificationContentPayload());
-        }
-        catch (Exception ex)
-        {
-            // Don't block startup: the backfill is enqueued again on the next start until it completes.
-            logger.LogError(ex, "Can't enqueue the notification content backfill.");
-        }
     }
 
     public void Uninstall()

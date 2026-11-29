@@ -75,7 +75,9 @@ namespace VirtoCommerce.NotificationsModule.Core.Model
                     UseLayouts = true
                 };
 
+                #pragma warning disable VC0016
                 emailMessage.Body = await render.RenderAsync(bodyRenderContext);
+                #pragma warning restore VC0016
             }
 
             emailMessage.From = From;

@@ -60,7 +60,7 @@ public class NotificationContentExtensibilityUnitTests
 
         Assert.Empty(_repository.Store);
         Assert.Equal("https://hooks.example/1", message.Url);
-        Assert.Equal(NotificationContentRestoreResult.Legacy, result);
+        Assert.Equal(NotificationContentRestoreResult.Restored, result);
     }
 
     [Fact]

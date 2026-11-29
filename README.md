@@ -57,7 +57,7 @@ This section provides step-by-step guidance for configuring email and SMS notifi
 
 1. Virto Commerce Platform
 2. Notification module installed
-3. Background Jobs module installed (it runs delivery, cleanup and backfill jobs)
+3. Background Jobs module installed (it runs delivery and cleanup jobs)
 4. **Several platform instances: Redis is required.** All instances must share one Data Protection key ring, which the platform keeps in Redis when `ConnectionStrings:RedisConnectionString` is set. Without it, a message rendered on one instance can't be delivered by another.
 5. Access to `appsettings.json` or environment configuration
 
@@ -381,10 +381,10 @@ After the update, all new messages follow these rules; there is no setting to go
 
 * Multi-instance installations must use Redis for the shared key ring before upgrading.
 * Journal entries older than 396 days are deleted by the daily journal cleanup job. Turn off `Notifications.Journal.RetentionEnabled` or raise `Notifications.Journal.Retention` before upgrading if you need them longer.
-* The journal returns the marker in `Body` and `Message`. Both properties are marked `[Obsolete]` (`VCNOTIF001`) and will leave the API model in 4.0. Senders still receive the real content during delivery.
-* `NotificationMessageSearchCriteria.SearchInBody` is ignored and marked `[Obsolete]` (`VCNOTIF002`).
+* The journal returns the marker in `Body` and `Message`. Both properties are marked `[Obsolete]` (`VC0016`). Senders still receive the real content during delivery.
+* `NotificationMessageSearchCriteria.SearchInBody` is ignored and marked `[Obsolete]` (`VC0016`).
 * Resend works while the content is still kept. After that, `POST api/notifications/scheduleresend` returns `409 Conflict`: trigger the original action again, for example request a new password reset.
-* A one-time background job replaces the content of messages sent before the upgrade with `[REDACTED]`. Messages that are still pending are delivered first; if delivery fails, their content moves to the encrypted store with the usual retention, so it can still be resent.
+* The database migration replaces the content of every message created before the upgrade with `[REDACTED]`. Let pending messages be delivered before you upgrade: messages still pending after it fail with `Content unavailable` and can't be resent.
 * `NotificationSender` takes an `INotificationMessageContentService` constructor argument. Classes derived from it need to pass it on.
 * `LastSendError` holds the exception type and message, up to 2,000 characters, without the stack trace.
 

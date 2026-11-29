@@ -120,16 +120,7 @@ public class NotificationSender(
         }
 
         // The rendered content was only in memory for the sender: never save or publish it.
-        if (restoreResult == NotificationContentRestoreResult.Restored || result.IsSuccess)
-        {
-            message.SetContentReference();
-        }
-        else if (restoreResult == NotificationContentRestoreResult.Legacy)
-        {
-            // A message created before the upgrade still holds its content in the journal. On failure, move the
-            // content to the protected store (with the usual retention, so it can be resent) instead of saving it back.
-            await notificationMessageContentService.StoreAsync(message);
-        }
+        message.SetContentReference();
 
         await notificationMessageService.SaveNotificationMessagesAsync([message]);
 
