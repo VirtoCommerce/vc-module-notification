@@ -11,123 +11,124 @@ using VirtoCommerce.NotificationsModule.Data.Repositories;
 using VirtoCommerce.Platform.Core.Common;
 using VirtoCommerce.Platform.Data.Infrastructure;
 
-namespace VirtoCommerce.NotificationsModule.Data.Services;
-
-public class NotificationMessageSearchService(
-    Func<INotificationRepository> repositoryFactory,
-    INotificationMessageService messageService)
-    : INotificationMessageSearchService
+namespace VirtoCommerce.NotificationsModule.Data.Services
 {
-    public async Task<NotificationMessageSearchResult> SearchMessageAsync(
-        NotificationMessageSearchCriteria criteria)
+    public class NotificationMessageSearchService(
+        Func<INotificationRepository> repositoryFactory,
+        INotificationMessageService messageService)
+        : INotificationMessageSearchService
     {
-        var result = AbstractTypeFactory<NotificationMessageSearchResult>.TryCreateInstance();
-
-        using var repository = repositoryFactory();
-        repository.DisableChangesTracking();
-
-        result.Results = new List<NotificationMessage>();
-        var query = BuildQuery(repository, criteria);
-        var needExecuteCount = criteria.Take == 0;
-
-        if (criteria.Take > 0)
+        public async Task<NotificationMessageSearchResult> SearchMessageAsync(
+            NotificationMessageSearchCriteria criteria)
         {
-            var messageIds = await query
-                .OrderBySortInfos(BuildSortExpression(criteria)).ThenBy(x => x.Id)
-                .Select(x => x.Id)
-                .Skip(criteria.Skip).Take(criteria.Take)
-                .ToArrayAsync();
+            var result = AbstractTypeFactory<NotificationMessageSearchResult>.TryCreateInstance();
 
-            var unorderedResults = await messageService.GetNotificationsMessageByIds(messageIds);
-            result.Results = unorderedResults.OrderBy(x => Array.IndexOf(messageIds, x.Id)).ToList();
-            result.TotalCount = messageIds.Length;
+            using var repository = repositoryFactory();
+            repository.DisableChangesTracking();
 
-            if (criteria.Skip > 0 || result.TotalCount == criteria.Take)
+            result.Results = new List<NotificationMessage>();
+            var query = BuildQuery(repository, criteria);
+            var needExecuteCount = criteria.Take == 0;
+
+            if (criteria.Take > 0)
             {
-                needExecuteCount = true;
-            }
-        }
+                var messageIds = await query
+                    .OrderBySortInfos(BuildSortExpression(criteria)).ThenBy(x => x.Id)
+                    .Select(x => x.Id)
+                    .Skip(criteria.Skip).Take(criteria.Take)
+                    .ToArrayAsync();
 
-        if (needExecuteCount)
-        {
-            result.TotalCount = await query.CountAsync();
-        }
+                var unorderedResults = await messageService.GetNotificationsMessageByIds(messageIds);
+                result.Results = unorderedResults.OrderBy(x => Array.IndexOf(messageIds, x.Id)).ToList();
+                result.TotalCount = messageIds.Length;
 
-
-        return result;
-    }
-
-    protected virtual IQueryable<NotificationMessageEntity> BuildQuery(
-        INotificationRepository repository,
-        NotificationMessageSearchCriteria criteria)
-    {
-        var query = repository.NotificationMessages;
-
-        if (!criteria.ObjectIds.IsNullOrEmpty())
-        {
-            query = query.Where(n => criteria.ObjectIds.Contains(n.TenantId));
-        }
-
-        if (!criteria.ObjectTypes.IsNullOrEmpty())
-        {
-            query = query.Where(n => criteria.ObjectTypes.Contains(n.TenantType));
-        }
-
-        if (!string.IsNullOrEmpty(criteria.NotificationType))
-        {
-            query = query.Where(x => x.NotificationType == criteria.NotificationType);
-        }
-
-        if (!string.IsNullOrEmpty(criteria.Status))
-        {
-            query = query.Where(x => x.Status == criteria.Status);
-        }
-
-        if (criteria.StartDate != null)
-        {
-            query = query.Where(x => x.CreatedDate >= criteria.StartDate.Value);
-        }
-
-        if (criteria.EndDate != null)
-        {
-            query = query.Where(x => x.CreatedDate <= criteria.EndDate.Value);
-        }
-
-        // Message content isn't stored in the journal, so the keyword never searches it (SearchInBody is ignored).
-        if (!string.IsNullOrEmpty(criteria.Keyword))
-        {
-            query = query.Where(x =>
-                x.Status.Contains(criteria.Keyword) ||
-                x.NotificationType.Contains(criteria.Keyword) ||
-                x.LastSendError.Contains(criteria.Keyword) ||
-                (x is EmailNotificationMessageEntity && (
-                     ((EmailNotificationMessageEntity)x).To.Contains(criteria.Keyword) ||
-                     ((EmailNotificationMessageEntity)x).ReplyTo.Contains(criteria.Keyword) ||
-                     ((EmailNotificationMessageEntity)x).From.Contains(criteria.Keyword) ||
-                     ((EmailNotificationMessageEntity)x).Subject.Contains(criteria.Keyword) ||
-                     ((EmailNotificationMessageEntity)x).CC.Contains(criteria.Keyword) ||
-                     ((EmailNotificationMessageEntity)x).BCC.Contains(criteria.Keyword))));
-        }
-
-        return query;
-    }
-
-    protected virtual IList<SortInfo> BuildSortExpression(NotificationMessageSearchCriteria criteria)
-    {
-        var sortInfos = criteria.SortInfos;
-
-        if (sortInfos.IsNullOrEmpty())
-        {
-            sortInfos =
-            [
-                new SortInfo
+                if (criteria.Skip > 0 || result.TotalCount == criteria.Take)
                 {
-                    SortColumn = nameof(NotificationMessageEntity.CreatedDate),
-                    SortDirection = SortDirection.Descending
+                    needExecuteCount = true;
                 }
-            ];
+            }
+
+            if (needExecuteCount)
+            {
+                result.TotalCount = await query.CountAsync();
+            }
+
+
+            return result;
         }
 
-        return sortInfos;
+        protected virtual IQueryable<NotificationMessageEntity> BuildQuery(
+            INotificationRepository repository,
+            NotificationMessageSearchCriteria criteria)
+        {
+            var query = repository.NotificationMessages;
+
+            if (!criteria.ObjectIds.IsNullOrEmpty())
+            {
+                query = query.Where(n => criteria.ObjectIds.Contains(n.TenantId));
+            }
+
+            if (!criteria.ObjectTypes.IsNullOrEmpty())
+            {
+                query = query.Where(n => criteria.ObjectTypes.Contains(n.TenantType));
+            }
+
+            if (!string.IsNullOrEmpty(criteria.NotificationType))
+            {
+                query = query.Where(x => x.NotificationType == criteria.NotificationType);
+            }
+
+            if (!string.IsNullOrEmpty(criteria.Status))
+            {
+                query = query.Where(x => x.Status == criteria.Status);
+            }
+
+            if (criteria.StartDate != null)
+            {
+                query = query.Where(x => x.CreatedDate >= criteria.StartDate.Value);
+            }
+
+            if (criteria.EndDate != null)
+            {
+                query = query.Where(x => x.CreatedDate <= criteria.EndDate.Value);
+            }
+
+            // Message content isn't stored in the journal, so the keyword never searches it (SearchInBody is ignored).
+            if (!string.IsNullOrEmpty(criteria.Keyword))
+            {
+                query = query.Where(x =>
+                    x.Status.Contains(criteria.Keyword) ||
+                    x.NotificationType.Contains(criteria.Keyword) ||
+                    x.LastSendError.Contains(criteria.Keyword) ||
+                    (x is EmailNotificationMessageEntity && (
+                         ((EmailNotificationMessageEntity)x).To.Contains(criteria.Keyword) ||
+                         ((EmailNotificationMessageEntity)x).ReplyTo.Contains(criteria.Keyword) ||
+                         ((EmailNotificationMessageEntity)x).From.Contains(criteria.Keyword) ||
+                         ((EmailNotificationMessageEntity)x).Subject.Contains(criteria.Keyword) ||
+                         ((EmailNotificationMessageEntity)x).CC.Contains(criteria.Keyword) ||
+                         ((EmailNotificationMessageEntity)x).BCC.Contains(criteria.Keyword))));
+            }
+
+            return query;
+        }
+
+        protected virtual IList<SortInfo> BuildSortExpression(NotificationMessageSearchCriteria criteria)
+        {
+            var sortInfos = criteria.SortInfos;
+
+            if (sortInfos.IsNullOrEmpty())
+            {
+                sortInfos =
+                [
+                    new SortInfo
+                    {
+                        SortColumn = nameof(NotificationMessageEntity.CreatedDate),
+                        SortDirection = SortDirection.Descending
+                    }
+                ];
+            }
+
+            return sortInfos;
+        }
     }
 }

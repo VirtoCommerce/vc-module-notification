@@ -52,9 +52,9 @@ public class SampleContentIsolationUnitTests
         Assert.Equal(ModuleConstants.MessageContent.CreateReference(message.Id), message.Post);
         Assert.DoesNotContain("VIP-2026", _contentRepository.Store[message.Id].ProtectedContent);
 
-        var result = await contentService.RestoreAsync(message);
+        var result = await contentService.TryRestoreAsync(message);
 
-        Assert.Equal(NotificationContentRestoreResult.Restored, result);
+        Assert.True(result);
         Assert.Contains("VIP-2026", message.Post);
     }
 

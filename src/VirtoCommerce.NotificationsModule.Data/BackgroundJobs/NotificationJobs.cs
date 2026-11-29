@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
@@ -15,6 +16,7 @@ namespace VirtoCommerce.NotificationsModule.Data.BackgroundJobs;
 /// longer enqueued: <see cref="Handlers.RequestPasswordResetHandler"/> renders the email directly. Kept only to read
 /// payloads that earlier versions already put in the queue.
 /// </summary>
+[Obsolete("Only reads reset-password payloads queued by earlier versions; RequestPasswordResetHandler no longer enqueues it.", DiagnosticId = "VC0016", UrlFormat = "https://docs.virtocommerce.org/products/products-virto3-versions")]
 public class SendResetPasswordNotificationPayload
 {
     public UserRequestPasswordResetEvent Event { get; set; }
@@ -25,6 +27,7 @@ public class SendResetPasswordNotificationPayload
 /// job. Registered as not triggerable, so it can't be started by name with an arbitrary address and link.
 /// Remove once no such job can still be pending.
 /// </summary>
+[Obsolete("Only drains reset-password jobs queued by earlier versions; RequestPasswordResetHandler no longer enqueues it.", DiagnosticId = "VC0016", UrlFormat = "https://docs.virtocommerce.org/products/products-virto3-versions")]
 public class SendResetPasswordNotificationJob(
     INotificationSearchService notificationSearchService,
     INotificationSender notificationSender,

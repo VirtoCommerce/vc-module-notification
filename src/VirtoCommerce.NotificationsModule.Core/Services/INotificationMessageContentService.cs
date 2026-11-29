@@ -20,8 +20,11 @@ public interface INotificationMessageContentService
 
     /// <summary>
     /// Puts the rendered content back on <paramref name="message"/>, in memory only, so a sender can deliver it.
+    /// Returns <c>false</c> when the content expired, was deleted or redacted, or can't be decrypted (for example,
+    /// the Data Protection key ring isn't shared). A message saved directly, whose content never went through the
+    /// store, already holds its content and returns <c>true</c>.
     /// </summary>
-    Task<NotificationContentRestoreResult> RestoreAsync(NotificationMessage message);
+    Task<bool> TryRestoreAsync(NotificationMessage message);
 
     /// <summary>
     /// Copies the stored content of one message to another, keeping its expiry. Returns <c>false</c> when there is no
@@ -38,17 +41,4 @@ public interface INotificationMessageContentService
     /// Deletes stored content whose expiry has passed. Returns the number of deleted rows.
     /// </summary>
     Task<int> PurgeExpiredAsync(int batchSize, CancellationToken cancellationToken);
-}
-
-public enum NotificationContentRestoreResult
-{
-    /// <summary>
-    /// The message holds its content: read from the protected store, or never moved there (the message was saved directly).
-    /// </summary>
-    Restored,
-
-    /// <summary>
-    /// The content expired, was deleted, or can't be decrypted (for example, the Data Protection key ring isn't shared).
-    /// </summary>
-    Unavailable,
 }

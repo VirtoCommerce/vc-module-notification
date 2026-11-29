@@ -136,6 +136,6 @@ public class NotificationsControllerResendUnitTests
             Mock.Of<INotificationMessageSearchService>(),
             _messageServiceMock.Object,
             Mock.Of<INotificationMessageSenderFactory>(),
-            _contentService);
+            new NotificationMessageResendService(_messageServiceMock.Object, _contentService, _senderMock.Object));
     }
 }

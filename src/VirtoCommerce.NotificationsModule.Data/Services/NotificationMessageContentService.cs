@@ -72,25 +72,25 @@ public class NotificationMessageContentService(
         message.SetContentReference();
     }
 
-    public virtual Task<NotificationContentRestoreResult> RestoreAsync(NotificationMessage message)
+    public virtual Task<bool> TryRestoreAsync(NotificationMessage message)
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        return RestoreInternalAsync(message);
+        return TryRestoreInternalAsync(message);
     }
 
-    private async Task<NotificationContentRestoreResult> RestoreInternalAsync(NotificationMessage message)
+    private async Task<bool> TryRestoreInternalAsync(NotificationMessage message)
     {
         if (!message.IsContentRedacted)
         {
             // The content never went through the protected store (the message was saved directly): it is already here.
-            return NotificationContentRestoreResult.Restored;
+            return true;
         }
 
         if (!message.HasContentReference())
         {
             // Plain marker: the content was redacted by the upgrade migration and is gone.
-            return NotificationContentRestoreResult.Unavailable;
+            return false;
         }
 
         NotificationMessageContentEntity entity;
@@ -101,18 +101,18 @@ public class NotificationMessageContentService(
 
         if (entity == null || entity.ExpiresAt <= DateTime.UtcNow)
         {
-            return NotificationContentRestoreResult.Unavailable;
+            return false;
         }
 
         if (!protector.TryUnprotect(entity.ProtectedContent, out var content))
         {
             logger.LogWarning("Content of notification message {MessageId} can't be decrypted: it has expired or the Data Protection key ring isn't shared by all instances.", message.Id);
-            return NotificationContentRestoreResult.Unavailable;
+            return false;
         }
 
         message.SetRenderedContent(content);
 
-        return NotificationContentRestoreResult.Restored;
+        return true;
     }
 
     public virtual Task<bool> CopyAsync(string sourceMessageId, string targetMessageId)

@@ -79,9 +79,9 @@ public class NotificationMessageContentServiceUnitTests
         var message = CreateEmailMessage("ResetPasswordEmailNotification", Secret);
         await service.StoreAsync(message);
 
-        var result = await service.RestoreAsync(message);
+        var result = await service.TryRestoreAsync(message);
 
-        Assert.Equal(NotificationContentRestoreResult.Restored, result);
+        Assert.True(result);
         Assert.Equal(Secret, message.Body);
     }
 
@@ -93,9 +93,9 @@ public class NotificationMessageContentServiceUnitTests
         await service.StoreAsync(message);
         Assert.StartsWith(ModuleConstants.MessageContent.ReferencePrefix, message.Message);
 
-        var result = await service.RestoreAsync(message);
+        var result = await service.TryRestoreAsync(message);
 
-        Assert.Equal(NotificationContentRestoreResult.Restored, result);
+        Assert.True(result);
         Assert.Equal("Code 123456", message.Message);
     }
 
@@ -105,9 +105,9 @@ public class NotificationMessageContentServiceUnitTests
         var service = CreateService();
         var message = CreateEmailMessage("OrderPaidEmailNotification", "body of a message saved directly");
 
-        var result = await service.RestoreAsync(message);
+        var result = await service.TryRestoreAsync(message);
 
-        Assert.Equal(NotificationContentRestoreResult.Restored, result);
+        Assert.True(result);
         Assert.Equal("body of a message saved directly", message.Body);
     }
 
@@ -127,9 +127,9 @@ public class NotificationMessageContentServiceUnitTests
         await service.StoreAsync(message);
         _repository.Store[message.Id].ExpiresAt = DateTime.UtcNow.AddSeconds(-1);
 
-        var result = await service.RestoreAsync(message);
+        var result = await service.TryRestoreAsync(message);
 
-        Assert.Equal(NotificationContentRestoreResult.Unavailable, result);
+        Assert.False(result);
         Assert.DoesNotContain("token=", message.Body);
     }
 
@@ -141,9 +141,9 @@ public class NotificationMessageContentServiceUnitTests
 
         // Another instance with its own key ring can't decrypt.
         var otherInstance = CreateService(new EphemeralDataProtectionProvider());
-        var result = await otherInstance.RestoreAsync(message);
+        var result = await otherInstance.TryRestoreAsync(message);
 
-        Assert.Equal(NotificationContentRestoreResult.Unavailable, result);
+        Assert.False(result);
     }
 
     [Fact]
@@ -152,9 +152,9 @@ public class NotificationMessageContentServiceUnitTests
         var service = CreateService();
         var message = CreateEmailMessage("OrderPaidEmailNotification", ModuleConstants.MessageContent.RedactedMarker);
 
-        var result = await service.RestoreAsync(message);
+        var result = await service.TryRestoreAsync(message);
 
-        Assert.Equal(NotificationContentRestoreResult.Unavailable, result);
+        Assert.False(result);
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public class NotificationMessageContentServiceUnitTests
         Assert.Equal(_repository.Store[message.Id].ExpiresAt, _repository.Store[targetId].ExpiresAt);
         var clone = CreateEmailMessage("ResetPasswordEmailNotification", ModuleConstants.MessageContent.CreateReference(targetId));
         clone.Id = targetId;
-        Assert.Equal(NotificationContentRestoreResult.Restored, await service.RestoreAsync(clone));
+        Assert.True(await service.TryRestoreAsync(clone));
         Assert.Equal(Secret, clone.Body);
     }
 

@@ -43,9 +43,9 @@ public class NotificationContentExtensibilityUnitTests
         Assert.Equal("PushNotification", _repository.Store[message.Id].Kind);
         Assert.True(message.HasContentReference());
 
-        var result = await service.RestoreAsync(message);
+        var result = await service.TryRestoreAsync(message);
 
-        Assert.Equal(NotificationContentRestoreResult.Restored, result);
+        Assert.True(result);
         Assert.Contains("token=abc", message.Payload);
     }
 
@@ -56,11 +56,11 @@ public class NotificationContentExtensibilityUnitTests
         var message = new KindWithoutContentMessage { Id = Guid.NewGuid().ToString(), NotificationType = "Webhook", Url = "https://hooks.example/1" };
 
         await service.StoreAsync(message);
-        var result = await service.RestoreAsync(message);
+        var result = await service.TryRestoreAsync(message);
 
         Assert.Empty(_repository.Store);
         Assert.Equal("https://hooks.example/1", message.Url);
-        Assert.Equal(NotificationContentRestoreResult.Restored, result);
+        Assert.True(result);
     }
 
     [Fact]

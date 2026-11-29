@@ -326,7 +326,7 @@ Rendered notifications often carry secrets: password-reset and email-verificatio
 | `Notifications.Content.SensitiveRetention` | 60 min | Retention for secret-bearing types; keep it no longer than the tokens are valid |
 | `Notifications.Content.SensitiveTypes` | 4 types (MFA sign-in, seller password reset and invitations) | Additional list of secret-bearing types. Types marked `[SensitiveNotification]` — this module's reset, two-factor, phone-change, confirmation and invitation types and everything derived from them — don't need to be listed |
 | `Notifications.Content.PurgeEnabled` | On | Runs the recurring job that deletes expired content |
-| `Notifications.Content.PurgeCron` | `* * * * *` | Schedule of that job (every minute) |
+| `Notifications.Content.PurgeCron` | `0 * * * *` | Schedule of that job (hourly) |
 
 **Journal settings** (*Settings > Notifications > Journal*)
 
@@ -386,6 +386,7 @@ After the update, all new messages follow these rules; there is no setting to go
 * Resend works while the content is still kept. After that, `POST api/notifications/scheduleresend` returns `409 Conflict`: trigger the original action again, for example request a new password reset.
 * Messages created before the upgrade keep their content in the journal until you run the redaction script below.
 * `NotificationSender` takes an `INotificationMessageContentService` constructor argument. Classes derived from it need to pass it on.
+* `SendResetPasswordNotificationJob` and `RequestPasswordResetHandler.TryToSendNotificationsAsync` are marked `[Obsolete]` (`VC0016`). They only drain reset-password jobs queued by earlier versions and will be removed in the next release.
 * `LastSendError` holds the exception type and message, up to 2,000 characters, without the stack trace.
 
 **Redacting messages created before the upgrade (recommended)**
