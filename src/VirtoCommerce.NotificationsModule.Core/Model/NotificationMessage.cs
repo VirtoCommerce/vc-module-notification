@@ -66,6 +66,12 @@ public abstract class NotificationMessage : AuditableEntity, IHasLanguageCode, I
     public NotificationMessageStatus Status { get; set; }
 
     /// <summary>
+    /// True when the content is a redaction marker (with or without a reference to the protected store) instead of
+    /// rendered content. Computed from <see cref="GetRenderedContent"/>: it isn't stored, so it can't be used in queries.
+    /// </summary>
+    public bool IsContentRedacted => GetRenderedContent()?.StartsWith(ModuleConstants.MessageContent.RedactedMarker, StringComparison.Ordinal) == true;
+
+    /// <summary>
     /// Returns the rendered content that is kept out of the journal and delivered by a sender
     /// (email body, SMS text, a custom channel's payload).
     /// Override in a custom message kind so its content is isolated too; the default returns <c>null</c>,

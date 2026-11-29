@@ -257,7 +257,7 @@ public class NotificationsController : Controller
                 message.Id = targetMessageId;
                 message.SetContentReference();
             }
-            else if (message.IsContentRedacted())
+            else if (message.IsContentRedacted)
             {
                 expiredMessageIds.Add(sourceMessageId);
             }

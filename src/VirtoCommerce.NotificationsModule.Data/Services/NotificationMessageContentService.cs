@@ -81,7 +81,7 @@ public class NotificationMessageContentService(
 
     private async Task<NotificationContentRestoreResult> RestoreInternalAsync(NotificationMessage message)
     {
-        if (!message.IsContentRedacted())
+        if (!message.IsContentRedacted)
         {
             // The content never went through the protected store (the message was saved directly): it is already here.
             return NotificationContentRestoreResult.Restored;

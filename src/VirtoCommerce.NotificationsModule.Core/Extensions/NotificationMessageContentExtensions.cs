@@ -21,16 +21,6 @@ public static class NotificationMessageContentExtensions
     }
 
     /// <summary>
-    /// True when the content is a redaction marker (with or without a reference) instead of rendered content.
-    /// </summary>
-    public static bool IsContentRedacted(this NotificationMessage message)
-    {
-        ArgumentNullException.ThrowIfNull(message);
-
-        return IsRedacted(message.GetRenderedContent());
-    }
-
-    /// <summary>
     /// True when the content is a reference to the protected store.
     /// </summary>
     public static bool HasContentReference(this NotificationMessage message)
