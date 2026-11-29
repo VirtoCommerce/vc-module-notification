@@ -6,7 +6,6 @@ angular.module('virtoCommerce.notificationsModule')
 
             // simple and advanced filtering
             var filter = $scope.filter = {};
-            filter.searchInBody = false;
             filter.showPanel = false;
             filter.status = null;
             filter.dateRange = 'last24h';
@@ -113,11 +112,10 @@ angular.module('virtoCommerce.notificationsModule')
             };
 
             filter.hasActiveFilters = function () {
-                return filter.searchInBody || filter.startDate || filter.endDate || filter.status;
+                return filter.startDate || filter.endDate || filter.status;
             };
 
             filter.clearFilters = function () {
-                filter.searchInBody = false;
                 filter.startDate = null;
                 filter.endDate = null;
                 filter.status = null;
@@ -155,7 +153,6 @@ angular.module('virtoCommerce.notificationsModule')
                     objectIds: blade.objectId ? [blade.objectId] : undefined,
                     objectType: blade.objectType,
                     keyword: filter.keyword ? filter.keyword : undefined,
-                    searchInBody: filter.searchInBody || undefined,
                     startDate: filter.startDate || undefined,
                     endDate: filter.endDate || undefined,
                     status: filter.status || undefined,

@@ -105,7 +105,6 @@
         "TITLE": "Aviseringsaktivitet",
         "EMPTY": "Inga meddelanden",
         "RESEND": "Skicka om",
-        "SEARCH_IN_BODY": "Sök i meddelandets innehåll",
         "COLUMNS": {
           "NOTIFICATION": "Avisering",
           "RECIPIENT": "Mottagare",
@@ -116,7 +115,6 @@
         }
       },
       "MESSAGE": {
-        "BODY": "Meddelande",
         "FIELDS": {
           "ID": "ID",
           "SENT": "Skickad",

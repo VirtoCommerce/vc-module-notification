@@ -159,8 +159,6 @@
           "detail": "Näytä tiedot",
           "sendAttemptCount": "Lähetysyritysten määrä",
           "resend-messages": "Lähetä viestit uudelleen",
-          "search-in-body": "Hae sisällöstä",
-          "search-in-body-hint": "Sisällytä sähköpostin sisältö avainsanahakuun (voi olla hitaampi)",
           "filter-button-hint": "Suodatinvaihtoehdot",
           "filter-status": "Tila",
           "filter-status-all": "Kaikki",

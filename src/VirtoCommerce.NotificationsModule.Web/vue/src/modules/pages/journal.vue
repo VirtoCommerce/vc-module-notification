@@ -135,11 +135,11 @@ function statusVariant(status?: string) {
 }
 const statusLabel = (status?: string) => t(`NOTIFICATIONS.MESSAGE_STATUS.${(status ?? "Pending").toUpperCase()}`);
 
-// The AngularJS journal filter panel: status, "search in body" and a period. The search bar's Created
+// The AngularJS journal filter panel: status and a period. The search bar's Created
 // filter has the period presets (today, last 7 / 30 days) and a custom range; the type filter is only
 // on the global journal (a type's own journal is already scoped to it).
 const notificationTypes = ref<string[]>([]);
-const filters = ref<{ notificationType?: string; status?: string; startDate?: Date; endDate?: Date; searchInBody?: boolean }>({});
+const filters = ref<{ notificationType?: string; status?: string; startDate?: Date; endDate?: Date }>({});
 // the search bar takes toggle fields, which vc-shell 2.13 does not yet type in GlobalFilterConfig
 const globalFilters = computed(
   () =>
@@ -159,7 +159,6 @@ const globalFilters = computed(
         label: t("NOTIFICATIONS.PAGES.JOURNAL.COLUMNS.CREATED"),
         filter: { range: ["startDate", "endDate"] },
       },
-      { id: "searchInBody", label: t("NOTIFICATIONS.PAGES.JOURNAL.SEARCH_IN_BODY"), filter: { toggle: true } },
     ].filter(Boolean) as unknown as GlobalFilterConfig[],
 );
 
@@ -174,7 +173,6 @@ function onFilter(event: { filters: Record<string, unknown> }) {
   filters.value = {
     notificationType: (event.filters.notificationType as string) || undefined,
     status: (event.filters.status as string) || undefined,
-    searchInBody: event.filters.searchInBody === true || undefined,
     startDate: localDay(event.filters.startDate),
     endDate: localDay(event.filters.endDate, true),
   };

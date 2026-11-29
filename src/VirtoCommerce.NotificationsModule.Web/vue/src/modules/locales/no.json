@@ -105,7 +105,6 @@
         "TITLE": "Varslingsaktivitet",
         "EMPTY": "Ingen meldinger",
         "RESEND": "Send på nytt",
-        "SEARCH_IN_BODY": "Søk i meldingsinnholdet",
         "COLUMNS": {
           "NOTIFICATION": "Varsel",
           "RECIPIENT": "Mottaker",
@@ -116,7 +115,6 @@
         }
       },
       "MESSAGE": {
-        "BODY": "Melding",
         "FIELDS": {
           "ID": "ID",
           "SENT": "Sendt",
