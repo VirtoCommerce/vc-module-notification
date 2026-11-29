@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Mail;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
 using Moq;
 using Scriban.Runtime;
@@ -30,6 +31,7 @@ public class NotificationSenderContentIsolationUnitTests
     private const string ResetLink = "https://shop.example/reset?userId=42&token=CfDJ8-secret-token";
 
     private readonly InMemoryNotificationMessageContentRepository _contentRepository = new();
+    private readonly IDataProtectionProvider _dataProtectionProvider = new EphemeralDataProtectionProvider();
     private readonly Mock<INotificationMessageService> _messageServiceMock = new();
     private readonly Mock<INotificationMessageSender> _messageSenderMock = new();
     private readonly List<string> _savedBodies = new();
@@ -196,6 +198,37 @@ public class NotificationSenderContentIsolationUnitTests
         Assert.StartsWith(ModuleConstants.MessageContent.RedactedMarker, _journalRow.Body);
     }
 
+    [Fact]
+    public async Task TrySendNotificationMessageAsync_LegacyMessage_ProviderError_MovesContentToProtectedStore()
+    {
+        _journalRow = new EmailNotificationMessage
+        {
+            Id = "legacy-1",
+            NotificationType = nameof(ResetPasswordEmailNotification),
+            To = "to@example.com",
+            Subject = "Reset password link",
+            Body = $"<a href=\"{ResetLink}\">reset</a>",
+        };
+        _messageSenderMock
+            .Setup(x => x.SendNotificationAsync(It.IsAny<NotificationMessage>()))
+            .ThrowsAsync(new SmtpException("Mailbox unavailable"));
+        var contentService = TestContent.CreateContentService(_contentRepository, _dataProtectionProvider);
+
+        var result = await CreateSender().TrySendNotificationMessageAsync("legacy-1");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(NotificationMessageStatus.Error, _journalRow.Status);
+        Assert.Equal(ModuleConstants.MessageContent.CreateReference("legacy-1"), _journalRow.Body);
+        Assert.Single(_savedBodies);
+        Assert.All(_savedBodies, body => Assert.DoesNotContain("token=", body));
+
+        // The content is kept encrypted for a resend.
+        Assert.DoesNotContain("token=", _contentRepository.Store["legacy-1"].ProtectedContent);
+        var restored = (EmailNotificationMessage)_journalRow.Clone();
+        Assert.Equal(NotificationContentRestoreResult.Restored, await contentService.RestoreAsync(restored));
+        Assert.Contains(ResetLink, restored.Body);
+    }
+
     private NotificationSender CreateSender()
     {
         var layoutSearchService = new Mock<INotificationLayoutSearchService>();
@@ -213,7 +246,7 @@ public class NotificationSenderContentIsolationUnitTests
         senderFactory.Setup(x => x.GetSender(It.IsAny<NotificationMessage>())).Returns(_messageSenderMock.Object);
 
         // Only SendNotificationAsync / TrySendNotificationMessageAsync run here, so the BackgroundJob facade is never used.
-        return new NotificationSender(renderer, _messageServiceMock.Object, senderFactory.Object, TestContent.CreateContentService(_contentRepository));
+        return new NotificationSender(renderer, _messageServiceMock.Object, senderFactory.Object, TestContent.CreateContentService(_contentRepository, _dataProtectionProvider));
     }
 
     private static ResetPasswordEmailNotification CreateResetPasswordNotification()

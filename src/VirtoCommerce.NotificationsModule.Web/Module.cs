@@ -88,22 +88,7 @@ public class Module : IModule, IExportSupport, IImportSupport, IHasConfiguration
 
         serviceCollection.AddTransient<RequestPasswordResetHandler>();
 
-        // Message content isolation: rendered content lives outside the journal, encrypted, only until delivery.
-        serviceCollection.AddTransient<INotificationMessageContentRepository, NotificationMessageContentRepository>();
-        serviceCollection.AddTransient<Func<INotificationMessageContentRepository>>(provider => () => provider.CreateScope().ServiceProvider.GetService<INotificationMessageContentRepository>());
-        serviceCollection.AddSingleton<NotificationContentProtector>();
-        serviceCollection.AddTransient<INotificationMessageContentService, NotificationMessageContentService>();
-
-        // Payloads carry ids only. Not triggerable by name: sending and reset jobs must not be started with arbitrary input.
-        serviceCollection.AddBackgroundJob<SendResetPasswordNotificationJob>(triggerable: false);
-        serviceCollection.AddBackgroundJob<SendNotificationMessageJob>(triggerable: false);
-        serviceCollection.AddBackgroundJob<BackfillNotificationContentJob>(triggerable: false);
-        serviceCollection.AddRecurringJob<PurgeNotificationContentJob, PurgeNotificationContentPayload>(schedule => schedule
-            .WithId("Notifications.PurgeContent")
-            .FromSettings(ModuleConstants.Settings.Content.PurgeEnabled, ModuleConstants.Settings.Content.PurgeCron));
-        serviceCollection.AddRecurringJob<PurgeNotificationJournalJob, PurgeNotificationJournalPayload>(schedule => schedule
-            .WithId("Notifications.PurgeJournal")
-            .FromSettings(ModuleConstants.Settings.Journal.RetentionEnabled, ModuleConstants.Settings.Journal.PurgeCron));
+        AddMessageContentIsolation(serviceCollection);
 
         serviceCollection.AddTransient<INotificationLayoutService, NotificationLayoutService>();
         serviceCollection.AddTransient<INotificationLayoutSearchService, NotificationLayoutSearchService>();
@@ -157,6 +142,28 @@ public class Module : IModule, IExportSupport, IImportSupport, IHasConfiguration
             builder.SetRendererLoopLimit(Configuration["Notifications:LiquidRenderOptions:LoopLimit"].TryParse(ModuleConstants.DefaultLiquidRendererLoopLimit));
             builder.SetTemplateLanguage(Configuration["Notifications:LiquidRenderOptions:TemplateLanguage"]);
         });
+    }
+
+    /// <summary>
+    /// Message content isolation: rendered content lives outside the journal, encrypted, only until delivery.
+    /// </summary>
+    private static void AddMessageContentIsolation(IServiceCollection serviceCollection)
+    {
+        serviceCollection.AddTransient<INotificationMessageContentRepository, NotificationMessageContentRepository>();
+        serviceCollection.AddTransient<Func<INotificationMessageContentRepository>>(provider => () => provider.CreateScope().ServiceProvider.GetService<INotificationMessageContentRepository>());
+        serviceCollection.AddSingleton<NotificationContentProtector>();
+        serviceCollection.AddTransient<INotificationMessageContentService, NotificationMessageContentService>();
+
+        // Payloads carry ids only. Not triggerable by name: sending and reset jobs must not be started with arbitrary input.
+        serviceCollection.AddBackgroundJob<SendResetPasswordNotificationJob>(triggerable: false);
+        serviceCollection.AddBackgroundJob<SendNotificationMessageJob>(triggerable: false);
+        serviceCollection.AddBackgroundJob<BackfillNotificationContentJob>(triggerable: false);
+        serviceCollection.AddRecurringJob<PurgeNotificationContentJob, PurgeNotificationContentPayload>(schedule => schedule
+            .WithId("Notifications.PurgeContent")
+            .FromSettings(ModuleConstants.Settings.Content.PurgeEnabled, ModuleConstants.Settings.Content.PurgeCron));
+        serviceCollection.AddRecurringJob<PurgeNotificationJournalJob, PurgeNotificationJournalPayload>(schedule => schedule
+            .WithId("Notifications.PurgeJournal")
+            .FromSettings(ModuleConstants.Settings.Journal.RetentionEnabled, ModuleConstants.Settings.Journal.PurgeCron));
     }
 
     public void PostInitialize(IApplicationBuilder appBuilder)
@@ -226,14 +233,15 @@ public class Module : IModule, IExportSupport, IImportSupport, IHasConfiguration
             }).ToArray();
             notificationService.SaveChangesAsync(allRegisteredNotifications).GetAwaiter().GetResult();
 
-            EnqueueContentBackfill(appBuilder.ApplicationServices);
+            // Fire and forget: errors are logged and the backfill is enqueued again on the next start.
+            _ = EnqueueContentBackfillAsync(appBuilder.ApplicationServices);
         });
     }
 
     /// <summary>
     /// Once per installation: redact content that messages created before content isolation still hold.
     /// </summary>
-    private static void EnqueueContentBackfill(IServiceProvider serviceProvider)
+    private static async Task EnqueueContentBackfillAsync(IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<Module>>();
@@ -241,12 +249,12 @@ public class Module : IModule, IExportSupport, IImportSupport, IHasConfiguration
         try
         {
             var settingsManager = scope.ServiceProvider.GetRequiredService<ISettingsManager>();
-            if (settingsManager.GetValueAsync<bool>(ModuleConstants.Settings.Content.BackfillCompleted).GetAwaiter().GetResult())
+            if (await settingsManager.GetValueAsync<bool>(ModuleConstants.Settings.Content.BackfillCompleted))
             {
                 return;
             }
 
-            BackgroundJob.Enqueue<BackfillNotificationContentJob>(new BackfillNotificationContentPayload()).GetAwaiter().GetResult();
+            await BackgroundJob.Enqueue<BackfillNotificationContentJob>(new BackfillNotificationContentPayload());
         }
         catch (Exception ex)
         {

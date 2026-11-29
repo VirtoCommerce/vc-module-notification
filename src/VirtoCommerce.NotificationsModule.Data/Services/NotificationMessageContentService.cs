@@ -27,10 +27,15 @@ public class NotificationMessageContentService(
     ILogger<NotificationMessageContentService> logger)
     : INotificationMessageContentService
 {
-    public virtual async Task StoreAsync(NotificationMessage message)
+    public virtual Task StoreAsync(NotificationMessage message)
     {
         ArgumentNullException.ThrowIfNull(message);
 
+        return StoreInternalAsync(message);
+    }
+
+    private async Task StoreInternalAsync(NotificationMessage message)
+    {
         var content = message.GetRenderedContent();
         if (string.IsNullOrEmpty(content) || NotificationMessageContentExtensions.IsRedacted(content))
         {
@@ -67,10 +72,15 @@ public class NotificationMessageContentService(
         message.SetContentReference();
     }
 
-    public virtual async Task<NotificationContentRestoreResult> RestoreAsync(NotificationMessage message)
+    public virtual Task<NotificationContentRestoreResult> RestoreAsync(NotificationMessage message)
     {
         ArgumentNullException.ThrowIfNull(message);
 
+        return RestoreInternalAsync(message);
+    }
+
+    private async Task<NotificationContentRestoreResult> RestoreInternalAsync(NotificationMessage message)
+    {
         if (!message.IsContentRedacted())
         {
             return NotificationContentRestoreResult.Legacy;
@@ -104,11 +114,16 @@ public class NotificationMessageContentService(
         return NotificationContentRestoreResult.Restored;
     }
 
-    public virtual async Task<bool> CopyAsync(string sourceMessageId, string targetMessageId)
+    public virtual Task<bool> CopyAsync(string sourceMessageId, string targetMessageId)
     {
         ArgumentNullException.ThrowIfNull(sourceMessageId);
         ArgumentNullException.ThrowIfNull(targetMessageId);
 
+        return CopyInternalAsync(sourceMessageId, targetMessageId);
+    }
+
+    private async Task<bool> CopyInternalAsync(string sourceMessageId, string targetMessageId)
+    {
         using var repository = repositoryFactory();
 
         var source = await repository.GetByMessageIdAsync(sourceMessageId);
@@ -131,10 +146,15 @@ public class NotificationMessageContentService(
         return true;
     }
 
-    public virtual async Task DeleteAsync(IList<string> messageIds)
+    public virtual Task DeleteAsync(IList<string> messageIds)
     {
         ArgumentNullException.ThrowIfNull(messageIds);
 
+        return DeleteInternalAsync(messageIds);
+    }
+
+    private async Task DeleteInternalAsync(IList<string> messageIds)
+    {
         using var repository = repositoryFactory();
         await repository.DeleteByMessageIdsAsync(messageIds);
     }

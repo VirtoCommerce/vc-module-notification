@@ -49,7 +49,7 @@ public class NotificationSender(
 
     public void EnqueueNotificationSending(string messageId)
     {
-        EnqueueNotificationSendingAsync(messageId).GetAwaiter().GetResult();
+        _ = EnqueueNotificationSendingAsync(messageId);
     }
 
     /// <summary>
@@ -123,6 +123,12 @@ public class NotificationSender(
         if (restoreResult == NotificationContentRestoreResult.Restored || result.IsSuccess)
         {
             message.SetContentReference();
+        }
+        else if (restoreResult == NotificationContentRestoreResult.Legacy)
+        {
+            // A message created before the upgrade still holds its content in the journal. On failure, move the
+            // content to the protected store (with the usual retention, so it can be resent) instead of saving it back.
+            await notificationMessageContentService.StoreAsync(message);
         }
 
         await notificationMessageService.SaveNotificationMessagesAsync([message]);

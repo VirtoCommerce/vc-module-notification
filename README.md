@@ -384,7 +384,7 @@ After the update, all new messages follow these rules; there is no setting to go
 * The journal returns the marker in `Body` and `Message`. Both properties are marked `[Obsolete]` (`VCNOTIF001`) and will leave the API model in 4.0. Senders still receive the real content during delivery.
 * `NotificationMessageSearchCriteria.SearchInBody` is ignored and marked `[Obsolete]` (`VCNOTIF002`).
 * Resend works while the content is still kept. After that, `POST api/notifications/scheduleresend` returns `409 Conflict`: trigger the original action again, for example request a new password reset.
-* A one-time background job replaces the content of messages sent before the upgrade with `[REDACTED]`. Messages that are still pending are delivered first.
+* A one-time background job replaces the content of messages sent before the upgrade with `[REDACTED]`. Messages that are still pending are delivered first; if delivery fails, their content moves to the encrypted store with the usual retention, so it can still be resent.
 * `NotificationSender` takes an `INotificationMessageContentService` constructor argument. Classes derived from it need to pass it on.
 * `LastSendError` holds the exception type and message, up to 2,000 characters, without the stack trace.
 

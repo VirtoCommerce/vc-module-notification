@@ -260,7 +260,6 @@ public class NotificationsController : Controller
             else if (message.IsContentRedacted())
             {
                 expiredMessageIds.Add(sourceMessageId);
-                continue;
             }
             else
             {

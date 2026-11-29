@@ -42,10 +42,15 @@ public class RequestPasswordResetHandler(
     /// Renders the reset email and schedules delivery. Shared with <see cref="SendResetPasswordNotificationJob"/>,
     /// which drains payloads queued by earlier versions.
     /// </summary>
-    protected virtual async Task SendResetPasswordNotificationAsync(UserRequestPasswordResetEvent argument)
+    protected virtual Task SendResetPasswordNotificationAsync(UserRequestPasswordResetEvent argument)
     {
         ArgumentNullException.ThrowIfNull(argument);
 
+        return SendResetPasswordNotificationInternalAsync(argument);
+    }
+
+    private async Task SendResetPasswordNotificationInternalAsync(UserRequestPasswordResetEvent argument)
+    {
         var notification = await notificationSearchService.GetNotificationAsync<ResetPasswordEmailNotification>();
         notification.Url = argument.CallbackUrl;
         notification.From = emailSendingOptions.Value.DefaultSender;

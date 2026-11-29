@@ -68,12 +68,15 @@ public static class ModuleConstants
 
         public static class Content
         {
+            public const int DefaultRetentionMinutes = 1440;
+            public const int DefaultSensitiveRetentionMinutes = 60;
+
             public static SettingDescriptor Retention { get; } = new()
             {
                 Name = "Notifications.Content.Retention",
                 GroupName = "Notifications|Content",
                 ValueType = SettingValueType.PositiveInteger,
-                DefaultValue = 1440,
+                DefaultValue = DefaultRetentionMinutes,
             };
 
             public static SettingDescriptor SensitiveRetention { get; } = new()
@@ -81,7 +84,7 @@ public static class ModuleConstants
                 Name = "Notifications.Content.SensitiveRetention",
                 GroupName = "Notifications|Content",
                 ValueType = SettingValueType.PositiveInteger,
-                DefaultValue = 60,
+                DefaultValue = DefaultSensitiveRetentionMinutes,
             };
 
             public static SettingDescriptor SensitiveTypes { get; } = new()
@@ -128,7 +131,7 @@ public static class ModuleConstants
                 IsHidden = true,
             };
 
-            public static IEnumerable<SettingDescriptor> AllSettings
+            public static IEnumerable<SettingDescriptor> ContentSettings
             {
                 get
                 {
@@ -144,6 +147,11 @@ public static class ModuleConstants
 
         public static class Journal
         {
+            /// <summary>
+            /// About 13 months: enough for yearly disputes and audits.
+            /// </summary>
+            public const int DefaultRetentionDays = 396;
+
             public static SettingDescriptor RetentionEnabled { get; } = new()
             {
                 Name = "Notifications.Journal.RetentionEnabled",
@@ -160,7 +168,7 @@ public static class ModuleConstants
                 Name = "Notifications.Journal.Retention",
                 GroupName = "Notifications|Journal",
                 ValueType = SettingValueType.PositiveInteger,
-                DefaultValue = 396,
+                DefaultValue = DefaultRetentionDays,
             };
 
             public static SettingDescriptor PurgeCron { get; } = new()
@@ -171,7 +179,7 @@ public static class ModuleConstants
                 DefaultValue = "0 3 * * *",
             };
 
-            public static IEnumerable<SettingDescriptor> AllSettings
+            public static IEnumerable<SettingDescriptor> JournalSettings
             {
                 get
                 {
@@ -186,7 +194,7 @@ public static class ModuleConstants
         {
             get
             {
-                return General.AllSettings.Concat(Content.AllSettings).Concat(Journal.AllSettings);
+                return General.AllSettings.Concat(Content.ContentSettings).Concat(Journal.JournalSettings);
             }
         }
     }
