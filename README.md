@@ -384,9 +384,71 @@ After the update, all new messages follow these rules; there is no setting to go
 * The journal returns the marker in `Body` and `Message`. Both properties are marked `[Obsolete]` (`VC0016`). Senders still receive the real content during delivery.
 * `NotificationMessageSearchCriteria.SearchInBody` is ignored and marked `[Obsolete]` (`VC0016`).
 * Resend works while the content is still kept. After that, `POST api/notifications/scheduleresend` returns `409 Conflict`: trigger the original action again, for example request a new password reset.
-* The database migration replaces the content of every message created before the upgrade with `[REDACTED]`. Let pending messages be delivered before you upgrade: messages still pending after it fail with `Content unavailable` and can't be resent.
+* Messages created before the upgrade keep their content in the journal until you run the redaction script below.
 * `NotificationSender` takes an `INotificationMessageContentService` constructor argument. Classes derived from it need to pass it on.
 * `LastSendError` holds the exception type and message, up to 2,000 characters, without the stack trace.
+
+**Redacting messages created before the upgrade (recommended)**
+
+The upgrade doesn't touch existing journal entries: messages created before it keep their rendered content (reset links, codes) in `Body` and `Message` until you redact them. Run the script for your database once the messages pending at the upgrade have been delivered. It replaces that content with `[REDACTED]` and leaves new messages (`[REDACTED] content-ref:...`) as they are. It works in batches of 10,000 rows, so it can run on a live database; a redacted message can't be resent.
+
+SQL Server:
+
+```sql
+DECLARE @BatchSize int = 10000;
+
+WHILE 1 = 1
+BEGIN
+    UPDATE TOP (@BatchSize) [NotificationMessage] SET [Body] = '[REDACTED]'
+    WHERE [Body] IS NOT NULL AND LEFT([Body], 10) <> '[REDACTED]';
+    IF @@ROWCOUNT = 0 BREAK;
+END
+
+WHILE 1 = 1
+BEGIN
+    UPDATE TOP (@BatchSize) [NotificationMessage] SET [Message] = '[REDACTED]'
+    WHERE [Message] IS NOT NULL AND LEFT([Message], 10) <> '[REDACTED]';
+    IF @@ROWCOUNT = 0 BREAK;
+END
+```
+
+PostgreSQL (run outside an explicit transaction, so each batch is committed):
+
+```sql
+DO $$
+DECLARE updated integer;
+BEGIN
+    LOOP
+        UPDATE "NotificationMessage" SET "Body" = '[REDACTED]'
+        WHERE "Id" IN (SELECT "Id" FROM "NotificationMessage"
+                       WHERE "Body" IS NOT NULL AND left("Body", 10) <> '[REDACTED]' LIMIT 10000);
+        GET DIAGNOSTICS updated = ROW_COUNT;
+        EXIT WHEN updated = 0;
+        COMMIT;
+    END LOOP;
+
+    LOOP
+        UPDATE "NotificationMessage" SET "Message" = '[REDACTED]'
+        WHERE "Id" IN (SELECT "Id" FROM "NotificationMessage"
+                       WHERE "Message" IS NOT NULL AND left("Message", 10) <> '[REDACTED]' LIMIT 10000);
+        GET DIAGNOSTICS updated = ROW_COUNT;
+        EXIT WHEN updated = 0;
+        COMMIT;
+    END LOOP;
+END $$;
+```
+
+MySQL (repeat each statement until it reports 0 affected rows):
+
+```sql
+UPDATE `NotificationMessage` SET `Body` = '[REDACTED]'
+WHERE `Body` IS NOT NULL AND LEFT(`Body`, 10) <> '[REDACTED]' LIMIT 10000;
+
+UPDATE `NotificationMessage` SET `Message` = '[REDACTED]'
+WHERE `Message` IS NOT NULL AND LEFT(`Message`, 10) <> '[REDACTED]' LIMIT 10000;
+```
+
+Until you run it, a message created before the upgrade is still delivered from its journal content; after a send attempt only the marker is saved.
 
 #### Database Provider Configuration
 

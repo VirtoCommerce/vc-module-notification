@@ -31,11 +31,6 @@ namespace VirtoCommerce.NotificationsModule.Data.PostgreSql.Migrations
                 table: "NotificationMessageContent",
                 column: "ExpiresAt");
 
-            // Rendered content of messages created before this version stays in the journal: replace it with the
-            // redaction marker. Messages are expected to be delivered before the upgrade; the content can't be resent.
-            migrationBuilder.Sql(@"UPDATE ""NotificationMessage"" SET ""Body"" = '[REDACTED]' WHERE ""Body"" IS NOT NULL");
-            migrationBuilder.Sql(@"UPDATE ""NotificationMessage"" SET ""Message"" = '[REDACTED]' WHERE ""Message"" IS NOT NULL");
-
             migrationBuilder.CreateIndex(
                 name: "IX_NotificationMessage_CreatedDate",
                 table: "NotificationMessage",
