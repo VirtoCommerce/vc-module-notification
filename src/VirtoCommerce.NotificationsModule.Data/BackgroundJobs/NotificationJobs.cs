@@ -10,14 +10,20 @@ using VirtoCommerce.Platform.Core.Security.Events;
 
 namespace VirtoCommerce.NotificationsModule.Data.BackgroundJobs;
 
+/// <summary>
+/// Payload of <see cref="SendResetPasswordNotificationJob"/>. Holds the whole event, reset link included, so it is no
+/// longer enqueued: <see cref="Handlers.RequestPasswordResetHandler"/> renders the email directly. Kept only to read
+/// payloads that earlier versions already put in the queue.
+/// </summary>
 public class SendResetPasswordNotificationPayload
 {
     public UserRequestPasswordResetEvent Event { get; set; }
 }
 
 /// <summary>
-/// Engine-agnostic replacement for the former Hangfire
-/// <c>BackgroundJob.Enqueue(() =&gt; TryToSendNotificationsAsync(message))</c>.
+/// Drains reset-password jobs that earlier versions enqueued with the event in the payload. New resets don't use this
+/// job. Registered as not triggerable, so it can't be started by name with an arbitrary address and link.
+/// Remove once no such job can still be pending.
 /// </summary>
 public class SendResetPasswordNotificationJob(
     INotificationSearchService notificationSearchService,

@@ -1,7 +1,13 @@
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
+using VirtoCommerce.NotificationsModule.Core.Model;
+using VirtoCommerce.NotificationsModule.Core.Model.Search;
+using VirtoCommerce.NotificationsModule.Core.Services;
+using VirtoCommerce.NotificationsModule.Core.Types;
 using VirtoCommerce.NotificationsModule.Data.BackgroundJobs;
 using VirtoCommerce.NotificationsModule.Data.Handlers;
 using VirtoCommerce.Platform.Core.Jobs;
@@ -9,55 +15,75 @@ using VirtoCommerce.Platform.Core.Security;
 using VirtoCommerce.Platform.Core.Security.Events;
 using Xunit;
 
-namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
+namespace VirtoCommerce.NotificationsModule.Tests.UnitTests;
+
+// BackgroundJob.Initialize sets process-wide static state; share a collection with every other test class
+// that initializes it so they never run in parallel.
+[Collection(BackgroundJobFacadeCollection.Name)]
+public class RequestPasswordResetHandlerUnitTests
 {
-    // BackgroundJob.Initialize sets process-wide static state; share a collection with every other test class
-    // that initializes it so they never run in parallel.
-    [Collection(BackgroundJobFacadeCollection.Name)]
-    public class RequestPasswordResetHandlerUnitTests
+    private const string ResetLink = "https://example.com/reset?token=secret-token";
+
+    private readonly Mock<IBackgroundJob> _backgroundJob = new();
+    private readonly Mock<INotificationSender> _notificationSender = new();
+    private readonly Mock<INotificationSearchService> _notificationSearchService = new();
+    private readonly RequestPasswordResetHandler _handler;
+    private readonly UserRequestPasswordResetEvent _event = new(new ApplicationUser { Email = "user@example.com" }, ResetLink);
+
+    public RequestPasswordResetHandlerUnitTests()
     {
-        private readonly Mock<IBackgroundJob> _backgroundJob = new();
-        private readonly RequestPasswordResetHandler _handler = new();
-        private readonly UserRequestPasswordResetEvent _event = new(new ApplicationUser { Email = "user@example.com" }, "https://example.com/reset");
+        BackgroundJob.Initialize(new ServiceCollection().AddScoped(_ => _backgroundJob.Object).BuildServiceProvider());
 
-        public RequestPasswordResetHandlerUnitTests()
-        {
-            _backgroundJob
-                .Setup(x => x.Enqueue<SendResetPasswordNotificationJob>(It.IsAny<object>(), It.IsAny<EnqueueOptions>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync("job-id");
-            BackgroundJob.Initialize(new ServiceCollection().AddScoped(_ => _backgroundJob.Object).BuildServiceProvider());
-        }
+        _notificationSearchService
+            .Setup(x => x.SearchNotificationsAsync(It.IsAny<NotificationSearchCriteria>()))
+            .ReturnsAsync(new NotificationSearchResult { Results = new List<Notification> { new ResetPasswordEmailNotification() }, TotalCount = 1 });
 
-        [Fact]
-        public async Task Handle_EnqueuesResetPasswordJobWithEvent()
-        {
-            await _handler.Handle(_event);
+        _handler = new RequestPasswordResetHandler(
+            _notificationSearchService.Object,
+            _notificationSender.Object,
+            Options.Create(new EmailSendingOptions { DefaultSender = "shop@example.com" }));
+    }
 
-            VerifyEnqueuedOnce();
-        }
+    [Fact]
+    public async Task Handle_SchedulesResetEmail_WithLinkAndRecipient()
+    {
+        await _handler.Handle(_event);
+
+        VerifyResetEmailScheduledOnce();
+    }
+
+    [Fact]
+    public async Task Handle_DoesNotPutTheEventIntoABackgroundJobPayload()
+    {
+        await _handler.Handle(_event);
+
+        // The event holds the reset link; job payloads are persisted by the engine and listed in the admin catalog.
+        _backgroundJob.Verify(x => x.Enqueue<SendResetPasswordNotificationJob>(
+            It.IsAny<object>(), It.IsAny<EnqueueOptions>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
 
 #pragma warning disable VC0015 // the legacy entry point is exactly what this test covers
-        [Fact]
-        public async Task TryToSendNotificationsAsync_LegacyJob_HandsOffToResetPasswordJob()
-        {
-            await _handler.TryToSendNotificationsAsync(_event);
+    [Fact]
+    public async Task TryToSendNotificationsAsync_LegacyJob_SendsTheSameEmail()
+    {
+        await _handler.TryToSendNotificationsAsync(_event);
 
-            VerifyEnqueuedOnce();
-        }
+        VerifyResetEmailScheduledOnce();
+    }
 #pragma warning restore VC0015
 
-        private void VerifyEnqueuedOnce()
-        {
-            _backgroundJob.Verify(x => x.Enqueue<SendResetPasswordNotificationJob>(
-                It.Is<object>(p => ((SendResetPasswordNotificationPayload)p).Event == _event),
-                It.IsAny<EnqueueOptions>(),
-                It.IsAny<CancellationToken>()), Times.Once);
-        }
-    }
-
-    [CollectionDefinition(Name, DisableParallelization = true)]
-    public class BackgroundJobFacadeCollection
+    private void VerifyResetEmailScheduledOnce()
     {
-        public const string Name = "BackgroundJob static facade";
+        _notificationSender.Verify(x => x.ScheduleSendNotificationAsync(It.Is<Notification>(n =>
+            n is ResetPasswordEmailNotification &&
+            ((ResetPasswordEmailNotification)n).Url == ResetLink &&
+            ((ResetPasswordEmailNotification)n).To == "user@example.com" &&
+            ((ResetPasswordEmailNotification)n).From == "shop@example.com")), Times.Once);
     }
+}
+
+[CollectionDefinition(Name, DisableParallelization = true)]
+public class BackgroundJobFacadeCollection
+{
+    public const string Name = "BackgroundJob static facade";
 }

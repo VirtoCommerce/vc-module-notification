@@ -368,5 +368,43 @@
     "VirtoCommerce.Notifications": {
       "description": "Benachrichtigungen exportieren oder importieren"
     }
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "Aufbewahrung des Inhalts, Minuten",
+      "description": "Wie lange der gerenderte Inhalt einer Nachricht nach einem Fehler für Wiederholungen und erneutes Senden aufbewahrt wird. Nach dem Versand wird der Inhalt sofort gelöscht."
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "Aufbewahrung sensibler Inhalte, Minuten",
+      "description": "Aufbewahrung für Benachrichtigungstypen mit Link zum Zurücksetzen des Passworts, Anmeldecode oder Einladung. Nicht länger als die Gültigkeit dieser Token."
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "Sensible Benachrichtigungstypen",
+      "description": "Benachrichtigungstypen, deren Inhalt ein Geheimnis enthält, zusätzlich zu den im Code mit [SensitiveNotification] markierten Typen. Fügen Sie eigene Typen hinzu, die ein Token, einen Code, einen Magic Link oder einen Einladungslink enthalten."
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "Abgelaufene Inhalte löschen",
+      "description": "Startet einen Hintergrundjob, der Nachrichteninhalte nach Ablauf der Aufbewahrung löscht. Journaleinträge bleiben erhalten."
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "Zeitplan für das Löschen abgelaufener Inhalte",
+      "description": "Cron-Ausdruck für den Job, der abgelaufene Nachrichteninhalte löscht"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "Nachbearbeitung der Inhalte abgeschlossen",
+      "description": "Wird gesetzt, wenn vor der Inhaltsisolierung erstellte Nachrichten geschwärzt wurden"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "Alte Journaleinträge löschen",
+      "description": "Startet einen Hintergrundjob, der Journaleinträge löscht, die älter als die Aufbewahrungsdauer sind"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "Aufbewahrung des Journals, Tage",
+      "description": "Wie lange Einträge im Benachrichtigungsjournal aufbewahrt werden. Standard: 396 Tage, etwa 13 Monate."
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "Zeitplan für die Journalbereinigung",
+      "description": "Cron-Ausdruck für den Job, der alte Journaleinträge löscht"
+    }
   }
 }

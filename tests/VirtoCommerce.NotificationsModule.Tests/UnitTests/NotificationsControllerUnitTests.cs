@@ -8,75 +8,75 @@ using VirtoCommerce.NotificationsModule.Web.Controllers;
 using VirtoCommerce.NotificationsModule.Web.Model;
 using Xunit;
 
-namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
+namespace VirtoCommerce.NotificationsModule.Tests.UnitTests;
+
+public class NotificationsControllerUnitTests
 {
-    public class NotificationsControllerUnitTests
+    private const string BindingErrorKey = "data.cc";
+
+    private readonly NotificationsController _controller;
+
+    public NotificationsControllerUnitTests()
     {
-        private const string BindingErrorKey = "data.cc";
+        _controller = new NotificationsController(
+            Mock.Of<INotificationSearchService>(),
+            Mock.Of<INotificationService>(),
+            Mock.Of<INotificationTemplateRenderer>(),
+            Mock.Of<INotificationSender>(),
+            Mock.Of<INotificationMessageSearchService>(),
+            Mock.Of<INotificationMessageService>(),
+            Mock.Of<INotificationMessageSenderFactory>(),
+            Mock.Of<INotificationMessageContentService>());
+    }
 
-        private readonly NotificationsController _controller;
+    public static TheoryData<NotificationTemplateRequest> UnboundRequests => new()
+    {
+        null,
+        new NotificationTemplateRequest { Data = null },
+    };
 
-        public NotificationsControllerUnitTests()
-        {
-            _controller = new NotificationsController(
-                Mock.Of<INotificationSearchService>(),
-                Mock.Of<INotificationService>(),
-                Mock.Of<INotificationTemplateRenderer>(),
-                Mock.Of<INotificationSender>(),
-                Mock.Of<INotificationMessageSearchService>(),
-                Mock.Of<INotificationMessageService>(),
-                Mock.Of<INotificationMessageSenderFactory>());
-        }
+    [Theory]
+    [MemberData(nameof(UnboundRequests))]
+    public async Task RenderingTemplate_RequestBodyDidNotBind_ReturnsBadRequestNamingTheField(NotificationTemplateRequest request)
+    {
+        AddBindingError();
 
-        public static TheoryData<NotificationTemplateRequest> UnboundRequests => new()
-        {
-            null,
-            new NotificationTemplateRequest { Data = null },
-        };
+        var result = await _controller.RenderingTemplate(request, "default");
 
-        [Theory]
-        [MemberData(nameof(UnboundRequests))]
-        public async Task RenderingTemplate_RequestBodyDidNotBind_ReturnsBadRequestNamingTheField(NotificationTemplateRequest request)
-        {
-            AddBindingError();
+        AssertBadRequestMessageContains(result, BindingErrorKey);
+    }
 
-            var result = await _controller.RenderingTemplate(request, "default");
+    [Theory]
+    [MemberData(nameof(UnboundRequests))]
+    public async Task SharePreview_RequestBodyDidNotBind_ReturnsBadRequestNamingTheField(NotificationTemplateRequest request)
+    {
+        AddBindingError();
 
-            AssertBadRequestMessageContains(result, BindingErrorKey);
-        }
+        var result = await _controller.SharePreview(request, "default");
 
-        [Theory]
-        [MemberData(nameof(UnboundRequests))]
-        public async Task SharePreview_RequestBodyDidNotBind_ReturnsBadRequestNamingTheField(NotificationTemplateRequest request)
-        {
-            AddBindingError();
+        AssertBadRequestMessageContains(result.Result, BindingErrorKey);
+    }
 
-            var result = await _controller.SharePreview(request, "default");
+    [Fact]
+    public async Task RenderingTemplate_RequestBodyMissingWithoutModelStateErrors_ReturnsBadRequestWithGenericMessage()
+    {
+        var result = await _controller.RenderingTemplate(null, "default");
 
-            AssertBadRequestMessageContains(result.Result, BindingErrorKey);
-        }
+        AssertBadRequestMessageContains(result, "missing or invalid");
+    }
 
-        [Fact]
-        public async Task RenderingTemplate_RequestBodyMissingWithoutModelStateErrors_ReturnsBadRequestWithGenericMessage()
-        {
-            var result = await _controller.RenderingTemplate(null, "default");
+    // What MVC leaves in ModelState when the body fails to deserialize: an exception, no message text
+    private void AddBindingError()
+    {
+        _controller.ModelState.TryAddModelException(BindingErrorKey, new FormatException("Could not convert value to String"));
+    }
 
-            AssertBadRequestMessageContains(result, "missing or invalid");
-        }
+    // The editor reads only "message" from the error body
+    private static void AssertBadRequestMessageContains(IActionResult result, string expected)
+    {
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        using var body = JsonDocument.Parse(JsonSerializer.Serialize(badRequest.Value));
 
-        // What MVC leaves in ModelState when the body fails to deserialize: an exception, no message text
-        private void AddBindingError()
-        {
-            _controller.ModelState.TryAddModelException(BindingErrorKey, new FormatException("Could not convert value to String"));
-        }
-
-        // The editor reads only "message" from the error body
-        private static void AssertBadRequestMessageContains(IActionResult result, string expected)
-        {
-            var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-            using var body = JsonDocument.Parse(JsonSerializer.Serialize(badRequest.Value));
-
-            Assert.Contains(expected, body.RootElement.GetProperty("message").GetString());
-        }
+        Assert.Contains(expected, body.RootElement.GetProperty("message").GetString());
     }
 }

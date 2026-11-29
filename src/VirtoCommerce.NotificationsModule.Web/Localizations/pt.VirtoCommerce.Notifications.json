@@ -368,5 +368,43 @@
     "VirtoCommerce.Notifications": {
       "description": "Exportar ou importar notificações"
     }
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "Retenção do conteúdo, minutos",
+      "description": "Por quanto tempo o conteúdo gerado de uma mensagem é mantido após um erro, para novas tentativas e reenvio. O conteúdo é excluído assim que a mensagem é enviada."
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "Retenção do conteúdo sensível, minutos",
+      "description": "Retenção para tipos de notificação com link de redefinição de senha, código de acesso ou convite. Não mais do que a validade desses tokens."
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "Tipos de notificação sensíveis",
+      "description": "Tipos de notificação cujo conteúdo inclui um segredo, além dos tipos marcados com [SensitiveNotification] no código. Adicione seus próprios tipos que geram um token, código, link mágico ou link de convite."
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "Excluir conteúdo expirado",
+      "description": "Executa uma tarefa em segundo plano que exclui o conteúdo das mensagens após o período de retenção. As entradas do registro são mantidas."
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "Agendamento da limpeza do conteúdo expirado",
+      "description": "Expressão cron da tarefa que exclui o conteúdo expirado das mensagens"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "Tratamento inicial do conteúdo concluído",
+      "description": "Definido quando as mensagens criadas antes do isolamento do conteúdo foram ocultadas"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "Excluir entradas antigas do registro",
+      "description": "Executa uma tarefa em segundo plano que exclui as entradas do registro mais antigas que o período de retenção"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "Retenção do registro, dias",
+      "description": "Por quanto tempo as entradas do registro de notificações são mantidas. O padrão, 396 dias, é cerca de 13 meses."
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "Agendamento da limpeza do registro",
+      "description": "Expressão cron da tarefa que exclui as entradas antigas do registro"
+    }
   }
 }

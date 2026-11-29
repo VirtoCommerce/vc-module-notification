@@ -17,7 +17,7 @@ namespace VirtoCommerce.NotificationsModule.Data.SqlServer.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.1")
+                .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -155,7 +155,7 @@ namespace VirtoCommerce.NotificationsModule.Data.SqlServer.Migrations
 
                     b.ToTable("Notification", (string)null);
 
-                    b.HasDiscriminator().HasValue("NotificationEntity");
+                    b.HasDiscriminator<string>("Discriminator").HasValue("NotificationEntity");
 
                     b.UseTphMappingStrategy();
                 });
@@ -198,6 +198,32 @@ namespace VirtoCommerce.NotificationsModule.Data.SqlServer.Migrations
                         .IsUnique();
 
                     b.ToTable("NotificationLayout", (string)null);
+                });
+
+            modelBuilder.Entity("VirtoCommerce.NotificationsModule.Data.Model.NotificationMessageContentEntity", b =>
+                {
+                    b.Property<string>("MessageId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ProtectedContent")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("NotificationMessageContent", (string)null);
                 });
 
             modelBuilder.Entity("VirtoCommerce.NotificationsModule.Data.Model.NotificationMessageEntity", b =>
@@ -270,7 +296,7 @@ namespace VirtoCommerce.NotificationsModule.Data.SqlServer.Migrations
 
                     b.ToTable("NotificationMessage", (string)null);
 
-                    b.HasDiscriminator().HasValue("NotificationMessageEntity");
+                    b.HasDiscriminator<string>("Discriminator").HasValue("NotificationMessageEntity");
 
                     b.UseTphMappingStrategy();
                 });
@@ -319,7 +345,7 @@ namespace VirtoCommerce.NotificationsModule.Data.SqlServer.Migrations
 
                     b.ToTable("NotificationTemplate", (string)null);
 
-                    b.HasDiscriminator().HasValue("NotificationTemplateEntity");
+                    b.HasDiscriminator<string>("Discriminator").HasValue("NotificationTemplateEntity");
 
                     b.UseTphMappingStrategy();
                 });

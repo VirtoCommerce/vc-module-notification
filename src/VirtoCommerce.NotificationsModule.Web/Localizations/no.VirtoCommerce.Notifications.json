@@ -355,5 +355,43 @@
     "VirtoCommerce.Notifications": {
       "description": "Eksporter eller importer varsler"
     }
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "Oppbevaring av innhold, minutter",
+      "description": "Hvor lenge det genererte innholdet i en melding oppbevares etter en feil, for nye forsøk og ny sending. Innholdet slettes så snart meldingen er sendt."
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "Oppbevaring av sensitivt innhold, minutter",
+      "description": "Oppbevaring for varslingstyper med lenke for tilbakestilling av passord, påloggingskode eller invitasjon. Ikke lenger enn disse tokenene er gyldige."
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "Sensitive varslingstyper",
+      "description": "Varslingstyper der innholdet inneholder en hemmelighet, i tillegg til typer merket [SensitiveNotification] i koden. Legg til egne typer som inneholder et token, en kode, en magisk lenke eller en invitasjonslenke."
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "Slett utløpt innhold",
+      "description": "Kjører en bakgrunnsjobb som sletter meldingsinnhold etter oppbevaringstiden. Journaloppføringer beholdes."
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "Tidsplan for sletting av utløpt innhold",
+      "description": "Cron-uttrykk for jobben som sletter utløpt meldingsinnhold"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "Etterbehandling av innhold fullført",
+      "description": "Settes når meldinger opprettet før innholdsisolering er sladdet"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "Slett gamle journaloppføringer",
+      "description": "Kjører en bakgrunnsjobb som sletter journaloppføringer eldre enn oppbevaringstiden"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "Oppbevaring av journal, dager",
+      "description": "Hvor lenge oppføringer i varslingsjournalen oppbevares. Standard er 396 dager, omtrent 13 måneder."
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "Tidsplan for opprydding i journalen",
+      "description": "Cron-uttrykk for jobben som sletter gamle journaloppføringer"
+    }
   }
 }

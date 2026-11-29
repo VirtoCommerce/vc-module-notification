@@ -368,5 +368,43 @@
     "VirtoCommerce.Notifications": {
       "description": "Export or import notifications"
     }
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "Content retention, minutes",
+      "description": "How long the rendered content of a message is kept after an error, for retries and resend. Content is deleted as soon as the message is sent."
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "Sensitive content retention, minutes",
+      "description": "Content retention for notification types that carry a password-reset link, a sign-in code or an invitation. Keep it no longer than those tokens are valid."
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "Sensitive notification types",
+      "description": "Notification types whose content carries a secret, in addition to types marked [SensitiveNotification] in code. Add your own types that render a token, code, magic link or invitation link."
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "Delete expired content",
+      "description": "Runs a background job that deletes message content past its retention. Journal entries are kept."
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "Expired content cleanup schedule",
+      "description": "Cron expression for the job that deletes expired message content"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "Content backfill completed",
+      "description": "Set when messages created before content isolation have been redacted"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "Delete old journal entries",
+      "description": "Runs a background job that deletes journal entries older than the journal retention period"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "Journal retention, days",
+      "description": "How long notification journal entries are kept. The default, 396 days, is about 13 months."
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "Journal cleanup schedule",
+      "description": "Cron expression for the job that deletes old journal entries"
+    }
   }
 }

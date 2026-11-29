@@ -355,5 +355,43 @@
     "VirtoCommerce.Notifications": {
       "description": "Vie tai tuo ilmoituksia"
     }
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "Sisällön säilytysaika, minuuttia",
+      "description": "Kuinka kauan viestin muodostettu sisältö säilytetään virheen jälkeen uudelleenyrityksiä ja uudelleenlähetystä varten. Sisältö poistetaan heti, kun viesti on lähetetty."
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "Arkaluonteisen sisällön säilytysaika, minuuttia",
+      "description": "Säilytysaika ilmoitustyypeille, joissa on salasanan palautuslinkki, kirjautumiskoodi tai kutsu. Enintään näiden tunnisteiden voimassaoloaika."
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "Arkaluonteiset ilmoitustyypit",
+      "description": "Ilmoitustyypit, joiden sisältö sisältää salaisuuden, koodissa [SensitiveNotification]-merkittyjen tyyppien lisäksi. Lisää omat tyyppisi, jotka sisältävät tunnisteen, koodin, taikalinkin tai kutsulinkin."
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "Poista vanhentunut sisältö",
+      "description": "Suorittaa taustatyön, joka poistaa viestien sisällön säilytysajan päätyttyä. Lokimerkinnät säilyvät."
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "Vanhentuneen sisällön poiston aikataulu",
+      "description": "Cron-lauseke työlle, joka poistaa vanhentuneen viestisisällön"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "Sisällön jälkikäsittely valmis",
+      "description": "Asetetaan, kun ennen sisällön eristämistä luodut viestit on peitetty"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "Poista vanhat lokimerkinnät",
+      "description": "Suorittaa taustatyön, joka poistaa säilytysaikaa vanhemmat lokimerkinnät"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "Lokin säilytysaika, päivää",
+      "description": "Kuinka kauan ilmoituslokin merkinnät säilytetään. Oletus 396 päivää on noin 13 kuukautta."
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "Lokin siivouksen aikataulu",
+      "description": "Cron-lauseke työlle, joka poistaa vanhat lokimerkinnät"
+    }
   }
 }
