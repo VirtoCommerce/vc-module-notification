@@ -301,6 +301,8 @@ namespace VirtoCommerce.NotificationsModule.Data.PostgreSql.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedDate");
+
                     b.HasIndex("NotificationId");
 
                     b.ToTable("NotificationMessage", (string)null);

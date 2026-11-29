@@ -39,11 +39,20 @@ namespace VirtoCommerce.NotificationsModule.Data.MySql.Migrations
             // redaction marker. Messages are expected to be delivered before the upgrade; the content can't be resent.
             migrationBuilder.Sql("UPDATE `NotificationMessage` SET `Body` = '[REDACTED]' WHERE `Body` IS NOT NULL");
             migrationBuilder.Sql("UPDATE `NotificationMessage` SET `Message` = '[REDACTED]' WHERE `Message` IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_NotificationMessage_CreatedDate",
+                table: "NotificationMessage",
+                column: "CreatedDate");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropIndex(
+                name: "IX_NotificationMessage_CreatedDate",
+                table: "NotificationMessage");
+
             migrationBuilder.DropTable(
                 name: "NotificationMessageContent");
         }

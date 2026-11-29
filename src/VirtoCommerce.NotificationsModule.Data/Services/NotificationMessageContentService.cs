@@ -160,7 +160,14 @@ public class NotificationMessageContentService(
         await repository.DeleteByMessageIdsAsync(messageIds);
     }
 
-    public virtual async Task<int> PurgeExpiredAsync(int batchSize, CancellationToken cancellationToken)
+    public virtual Task<int> PurgeExpiredAsync(int batchSize, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
+
+        return PurgeExpiredInternalAsync(batchSize, cancellationToken);
+    }
+
+    private async Task<int> PurgeExpiredInternalAsync(int batchSize, CancellationToken cancellationToken)
     {
         var total = 0;
 

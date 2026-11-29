@@ -65,6 +65,8 @@ public class NotificationDbContext : DbContextBase
         modelBuilder.Entity<NotificationMessageEntity>().Property(x => x.ModifiedBy).HasMaxLength(64);
         modelBuilder.Entity<NotificationMessageEntity>().HasDiscriminator<string>("Discriminator");
         modelBuilder.Entity<NotificationMessageEntity>().Property("Discriminator").HasMaxLength(128);
+        // The journal retention job deletes the oldest entries first.
+        modelBuilder.Entity<NotificationMessageEntity>().HasIndex(x => x.CreatedDate);
 
         modelBuilder.Entity<NotificationMessageEntity>().HasOne(x => x.Notification).WithMany()
               .HasForeignKey(x => x.NotificationId).OnDelete(DeleteBehavior.Restrict);

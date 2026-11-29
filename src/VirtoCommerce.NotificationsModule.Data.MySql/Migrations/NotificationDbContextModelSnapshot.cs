@@ -292,6 +292,8 @@ namespace VirtoCommerce.NotificationsModule.Data.MySql.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedDate");
+
                     b.HasIndex("NotificationId");
 
                     b.ToTable("NotificationMessage", (string)null);

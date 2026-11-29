@@ -46,7 +46,7 @@ The Notification module empowers businesses to effectively manage and deliver no
 
 ### Database Support
 * **SQL Server**: Primary database provider (default)
-* **PostgreSQL**: Full support for PostgreSQL databases
+* **PostgreSQL**: Full support for PostgreSQL 18 or later (case-insensitive search uses a nondeterministic collation, which needs PostgreSQL 18)
 * **MySQL**: Full support for MySQL databases
 
 ## Setup and Configuration

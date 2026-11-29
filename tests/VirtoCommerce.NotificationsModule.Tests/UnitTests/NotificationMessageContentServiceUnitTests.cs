@@ -111,6 +111,14 @@ public class NotificationMessageContentServiceUnitTests
         Assert.Equal("body of a message saved directly", message.Body);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task PurgeExpiredAsync_NonPositiveBatchSize_Throws(int batchSize)
+    {
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => CreateService().PurgeExpiredAsync(batchSize, CancellationToken.None));
+    }
+
     [Fact]
     public async Task RestoreAsync_ExpiredContent_IsUnavailable()
     {

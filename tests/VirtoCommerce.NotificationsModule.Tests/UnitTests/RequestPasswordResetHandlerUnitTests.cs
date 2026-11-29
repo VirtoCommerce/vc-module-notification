@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using VirtoCommerce.NotificationsModule.Core.Model;
@@ -41,7 +42,8 @@ public class RequestPasswordResetHandlerUnitTests
         _handler = new RequestPasswordResetHandler(
             _notificationSearchService.Object,
             _notificationSender.Object,
-            Options.Create(new EmailSendingOptions { DefaultSender = "shop@example.com" }));
+            Options.Create(new EmailSendingOptions { DefaultSender = "shop@example.com" }),
+            NullLogger<RequestPasswordResetHandler>.Instance);
     }
 
     [Fact]
@@ -50,6 +52,18 @@ public class RequestPasswordResetHandlerUnitTests
         await _handler.Handle(_event);
 
         VerifyResetEmailScheduledOnce();
+    }
+
+    [Fact]
+    public async Task Handle_SendError_IsLoggedAndNotPassedToPublisher()
+    {
+        _notificationSender
+            .Setup(x => x.ScheduleSendNotificationAsync(It.IsAny<Notification>()))
+            .ThrowsAsync(new System.InvalidOperationException("Template not found"));
+
+        var exception = await Record.ExceptionAsync(() => _handler.Handle(_event));
+
+        Assert.Null(exception);
     }
 
     [Fact]

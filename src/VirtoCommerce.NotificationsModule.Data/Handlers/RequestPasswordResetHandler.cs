@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using VirtoCommerce.NotificationsModule.Core.Extensions;
 using VirtoCommerce.NotificationsModule.Core.Model;
@@ -14,17 +15,26 @@ namespace VirtoCommerce.NotificationsModule.Data.Handlers;
 /// <summary>
 /// Sends the password-reset email. The event carries the reset link, so it is rendered and stored right away
 /// (content goes to the protected store) and never serialized into a background job payload; only the message id
-/// is enqueued for delivery.
+/// is enqueued for delivery. Errors are logged and not passed to the event publisher, as when the work was queued.
 /// </summary>
 public class RequestPasswordResetHandler(
     INotificationSearchService notificationSearchService,
     INotificationSender notificationSender,
-    IOptions<EmailSendingOptions> emailSendingOptions)
+    IOptions<EmailSendingOptions> emailSendingOptions,
+    ILogger<RequestPasswordResetHandler> logger)
     : IEventHandler<UserRequestPasswordResetEvent>
 {
-    public Task Handle(UserRequestPasswordResetEvent message)
+    public async Task Handle(UserRequestPasswordResetEvent message)
     {
-        return SendResetPasswordNotificationAsync(message);
+        try
+        {
+            await SendResetPasswordNotificationAsync(message);
+        }
+        catch (Exception ex)
+        {
+            // The reset request itself must not fail because of a template or delivery setup error.
+            logger.LogError(ex, "Can't schedule the password reset email for user {UserId}.", message?.User?.Id);
+        }
     }
 
     /// <summary>
@@ -39,8 +49,8 @@ public class RequestPasswordResetHandler(
     }
 
     /// <summary>
-    /// Renders the reset email and schedules delivery. Shared with <see cref="SendResetPasswordNotificationJob"/>,
-    /// which drains payloads queued by earlier versions.
+    /// Renders the reset email and schedules delivery. <see cref="SendResetPasswordNotificationJob"/>, which drains
+    /// payloads queued by earlier versions, has its own copy of this logic, so an override doesn't apply to it.
     /// </summary>
     protected virtual Task SendResetPasswordNotificationAsync(UserRequestPasswordResetEvent argument)
     {
