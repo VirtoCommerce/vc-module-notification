@@ -38,8 +38,9 @@ The Notification module empowers businesses to effectively manage and deliver no
 * **Twilio support**: Send SMS notifications via Twilio gateway.
 
 ### Advanced Features
-* **Async delivery with retry policy**: The module implements asynchronous delivery with a built-in retry policy using Hangfire and Polly. Failed notifications are automatically retried with exponential backoff to ensure reliable delivery.
-* **Notification activity logs**: All notification activities are logged, including delivery status, send attempts, and error messages.
+* **Async delivery with retry policy**: Delivery runs through the Background Jobs module (Hangfire or RabbitMQ engine) with a Polly retry policy. Job payloads carry the message id only.
+* **Notification activity logs**: The journal records every message: type, recipient, delivery status, send attempts, and a short error message. It keeps the fact that a message was sent, not its content.
+* **Message content isolation**: Rendered content (reset links, sign-in codes, invitations, order emails) is kept out of the journal, encrypted with a time-limited key, and only until it is delivered. See [Message content isolation](#message-content-isolation).
 * **File system template loader**: Load notification templates from the file system for easier version control and deployment.
 * **Export/Import support**: Export and import notification configurations for backup and migration purposes.
 
@@ -56,7 +57,9 @@ This section provides step-by-step guidance for configuring email and SMS notifi
 
 1. Virto Commerce Platform
 2. Notification module installed
-3. Access to `appsettings.json` or environment configuration
+3. Background Jobs module installed (it runs delivery and cleanup jobs)
+4. **Several platform instances: Redis is required.** All instances must share one Data Protection key ring, which the platform keeps in Redis when `ConnectionStrings:RedisConnectionString` is set. Without it, a message rendered on one instance can't be delivered by another.
+5. Access to `appsettings.json` or environment configuration
 
 ### Email Configuration
 
@@ -303,6 +306,151 @@ Configure the Liquid template renderer:
 }
 ```
 
+#### Message Content Isolation
+
+Rendered notifications often carry secrets: password-reset and email-verification links, sign-in and OTP codes, invitation links. The module keeps that content out of the notification journal.
+
+**How it works**
+
+1. When a notification is rendered, its content goes to the `NotificationMessageContent` table, encrypted with ASP.NET Core Data Protection (`ITimeLimitedDataProtector`, purpose `VirtoCommerce.Notifications.MessageContent.v1`). The payload can't be decrypted after its expiry. Encryption is always on and can't be turned off.
+2. Before the message is saved, its `Body` (email) or `Message` (SMS) is replaced with a marker: `[REDACTED] content-ref:{messageId}`. The journal API, the admin journal, search, change events, webhooks, the event bus and the audit log only ever see this marker.
+3. The delivery job decrypts the content in memory, passes it to the sender, and deletes the content row after a successful send.
+4. After a failed send, the content is kept until it expires so it can be retried or resent. A recurring job deletes expired content.
+5. Journal entries keep the record that a message was sent (type, recipient, status, dates, error) for the journal retention period, about 13 months by default.
+
+**Content settings** (*Settings > Notifications > Content*)
+
+| Setting | Default | Description |
+|---|---|---|
+| `Notifications.Content.Retention` | 1440 min | How long content is kept after a failed send, for retries and resend |
+| `Notifications.Content.SensitiveRetention` | 60 min | Retention for secret-bearing types; keep it no longer than the tokens are valid |
+| `Notifications.Content.SensitiveTypes` | 4 types (MFA sign-in, seller password reset and invitations) | Additional list of secret-bearing types. Types marked `[SensitiveNotification]` — this module's reset, two-factor, phone-change, confirmation and invitation types and everything derived from them — don't need to be listed |
+| `Notifications.Content.PurgeEnabled` | On | Runs the recurring job that deletes expired content |
+| `Notifications.Content.PurgeCron` | `0 * * * *` | Schedule of that job (hourly) |
+
+**Journal settings** (*Settings > Notifications > Journal*)
+
+| Setting | Default | Description |
+|---|---|---|
+| `Notifications.Journal.RetentionEnabled` | On | Runs the recurring job that deletes old journal entries |
+| `Notifications.Journal.Retention` | 396 days | How long journal entries are kept; about 13 months, enough for yearly disputes and audits |
+| `Notifications.Journal.PurgeCron` | `0 3 * * *` | Schedule of that job (daily at 03:00 UTC) |
+
+**Several platform instances: Redis is required**
+
+The encryption keys are never passed between instances. Every instance reads one Data Protection key ring, which the platform persists to Redis (`VirtoCommerce-Keys`, application name `VirtoCommerce.Platform`) when Redis is configured. ASP.NET Identity password-reset tokens and auth cookies already depend on the same key ring. Without Redis, a message rendered on one instance can't be delivered by another and fails with "Content unavailable". Enable Redis persistence too: if Redis loses the keys, content that hasn't been delivered yet becomes unreadable.
+
+**Extending: custom message kinds**
+
+A module that adds its own channel opts into isolation by overriding two methods on its message class:
+
+```csharp
+public class PushNotificationMessage : NotificationMessage
+{
+    public override string Kind => nameof(PushNotification);
+
+    public string Payload { get; set; }
+
+    public override string GetRenderedContent() => Payload;
+
+    public override void SetRenderedContent(string content) => Payload = content;
+}
+```
+
+A kind that doesn't override them has no content to isolate and is stored as is. See `TwitterNotificationMessage` in the sample module.
+
+**Extending: secret-bearing notification types**
+
+Mark a notification type whose content carries a secret, so its content is kept only for the sensitive retention period. The attribute is inherited by derived and overriding types:
+
+```csharp
+[SensitiveNotification]
+public class LoyaltyOtpEmailNotification : EmailNotification
+{
+    public LoyaltyOtpEmailNotification() : base(nameof(LoyaltyOtpEmailNotification)) { }
+
+    public string Code { get; set; }
+}
+```
+
+Administrators can also add any type to the `Notifications.Content.SensitiveTypes` setting. See `CustomerInvitationNotification` in the sample module.
+
+**Upgrading**
+
+After the update, all new messages follow these rules; there is no setting to go back to the previous behavior.
+
+* Multi-instance installations must use Redis for the shared key ring before upgrading.
+* Journal entries older than 396 days are deleted by the daily journal cleanup job. Turn off `Notifications.Journal.RetentionEnabled` or raise `Notifications.Journal.Retention` before upgrading if you need them longer.
+* The journal returns the marker in `Body` and `Message`. Both properties are marked `[Obsolete]` (`VC0016`). Senders still receive the real content during delivery.
+* `NotificationMessageSearchCriteria.SearchInBody` is ignored and marked `[Obsolete]` (`VC0016`).
+* Resend works while the content is still kept. After that, `POST api/notifications/scheduleresend` returns `409 Conflict`: trigger the original action again, for example request a new password reset.
+* Messages created before the upgrade keep their content in the journal until you run the redaction script below.
+* `NotificationSender` takes an `INotificationMessageContentService` constructor argument. Classes derived from it need to pass it on.
+* `SendResetPasswordNotificationJob` and `RequestPasswordResetHandler.TryToSendNotificationsAsync` are marked `[Obsolete]` (`VC0016`). They only drain reset-password jobs queued by earlier versions and will be removed in the next release.
+* `LastSendError` holds the exception type and message, up to 2,000 characters, without the stack trace.
+
+**Redacting messages created before the upgrade (recommended)**
+
+The upgrade doesn't touch existing journal entries: messages created before it keep their rendered content (reset links, codes) in `Body` and `Message` until you redact them. Run the script for your database once the messages pending at the upgrade have been delivered. It replaces that content with `[REDACTED]` and leaves new messages (`[REDACTED] content-ref:...`) as they are. It works in batches of 10,000 rows, so it can run on a live database; a redacted message can't be resent.
+
+SQL Server:
+
+```sql
+DECLARE @BatchSize int = 10000;
+
+WHILE 1 = 1
+BEGIN
+    UPDATE TOP (@BatchSize) [NotificationMessage] SET [Body] = '[REDACTED]'
+    WHERE [Body] IS NOT NULL AND LEFT([Body], 10) <> '[REDACTED]';
+    IF @@ROWCOUNT = 0 BREAK;
+END
+
+WHILE 1 = 1
+BEGIN
+    UPDATE TOP (@BatchSize) [NotificationMessage] SET [Message] = '[REDACTED]'
+    WHERE [Message] IS NOT NULL AND LEFT([Message], 10) <> '[REDACTED]';
+    IF @@ROWCOUNT = 0 BREAK;
+END
+```
+
+PostgreSQL (run outside an explicit transaction, so each batch is committed):
+
+```sql
+DO $$
+DECLARE updated integer;
+BEGIN
+    LOOP
+        UPDATE "NotificationMessage" SET "Body" = '[REDACTED]'
+        WHERE "Id" IN (SELECT "Id" FROM "NotificationMessage"
+                       WHERE "Body" IS NOT NULL AND left("Body", 10) <> '[REDACTED]' LIMIT 10000);
+        GET DIAGNOSTICS updated = ROW_COUNT;
+        EXIT WHEN updated = 0;
+        COMMIT;
+    END LOOP;
+
+    LOOP
+        UPDATE "NotificationMessage" SET "Message" = '[REDACTED]'
+        WHERE "Id" IN (SELECT "Id" FROM "NotificationMessage"
+                       WHERE "Message" IS NOT NULL AND left("Message", 10) <> '[REDACTED]' LIMIT 10000);
+        GET DIAGNOSTICS updated = ROW_COUNT;
+        EXIT WHEN updated = 0;
+        COMMIT;
+    END LOOP;
+END $$;
+```
+
+MySQL (repeat each statement until it reports 0 affected rows):
+
+```sql
+UPDATE `NotificationMessage` SET `Body` = '[REDACTED]'
+WHERE `Body` IS NOT NULL AND LEFT(`Body`, 10) <> '[REDACTED]' LIMIT 10000;
+
+UPDATE `NotificationMessage` SET `Message` = '[REDACTED]'
+WHERE `Message` IS NOT NULL AND LEFT(`Message`, 10) <> '[REDACTED]' LIMIT 10000;
+```
+
+Until you run it, a message created before the upgrade is still delivered from its journal content; after a send attempt only the marker is saved.
+
 #### Database Provider Configuration
 
 Choose your database provider in `appsettings.json`:
@@ -374,6 +522,11 @@ Check the notification logs in the "Send log" section for delivery status and er
 - Check template syntax for Liquid/Scriban errors
 - Verify sample data JSON is valid
 - Review application logs for rendering errors
+
+**Message failed with "Content unavailable":**
+- The content expired before delivery: check that the Background Jobs module is installed and its workers are running
+- The instance that ran the job couldn't decrypt the content: make sure all instances share the Data Protection key ring (Redis) and that Redis persists data
+- Ask the user to repeat the action, for example request a new password reset; resending the old message isn't possible once its content is gone
 
 **SMS not sending:**
 - Verify Twilio credentials

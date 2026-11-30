@@ -70,7 +70,9 @@ public class SmtpEmailNotificationMessageSender : INotificationMessageSender
 
     protected virtual async Task SetupMailBody(EmailNotificationMessage emailNotificationMessage, MimeMessage mailMsg)
     {
+        #pragma warning disable VC0016
         var builder = new BodyBuilder { HtmlBody = emailNotificationMessage.Body };
+        #pragma warning restore VC0016
 
         foreach (var attachment in emailNotificationMessage.Attachments ?? [])
         {

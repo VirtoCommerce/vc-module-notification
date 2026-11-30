@@ -159,8 +159,6 @@
           "detail": "詳細を表示",
           "sendAttemptCount": "送信試行回数",
           "resend-messages": "メッセージを再送信",
-          "search-in-body": "本文を検索",
-          "search-in-body-hint": "メール本文をキーワード検索に含める（遅くなる場合があります）",
           "filter-button-hint": "フィルターオプション",
           "filter-status": "ステータス",
           "filter-status-all": "すべて",
@@ -367,6 +365,44 @@
   "module": {
     "VirtoCommerce.Notifications": {
       "description": "通知をエクスポートまたはインポート"
+    }
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "コンテンツの保持期間（分）",
+      "description": "エラー後、再試行や再送のためにメッセージの生成済みコンテンツを保持する期間。メッセージが送信されるとすぐに削除されます。"
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "機密コンテンツの保持期間（分）",
+      "description": "パスワードリセットリンク、サインインコード、招待を含む通知タイプの保持期間。これらのトークンの有効期間を超えないようにしてください。"
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "機密通知タイプ",
+      "description": "コード内で [SensitiveNotification] が付いたタイプに加えて、秘密情報を含む通知タイプ。トークン、コード、マジックリンク、招待リンクを含む独自のタイプを追加してください。"
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "期限切れコンテンツを削除",
+      "description": "保持期間を過ぎたメッセージのコンテンツを削除するバックグラウンドジョブを実行します。ジャーナルのエントリは保持されます。"
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "期限切れコンテンツの削除スケジュール",
+      "description": "期限切れのメッセージコンテンツを削除するジョブの cron 式"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "コンテンツのバックフィル完了",
+      "description": "コンテンツ分離の導入前に作成されたメッセージがマスクされたときに設定されます"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "古いジャーナルエントリを削除",
+      "description": "保持期間を過ぎたジャーナルエントリを削除するバックグラウンドジョブを実行します"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "ジャーナルの保持期間（日）",
+      "description": "通知ジャーナルのエントリを保持する期間。既定値の 396 日は約 13 か月です。"
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "ジャーナルのクリーンアップスケジュール",
+      "description": "古いジャーナルエントリを削除するジョブの cron 式"
     }
   }
 }

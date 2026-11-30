@@ -2,6 +2,7 @@ using VirtoCommerce.NotificationsModule.Core.Model;
 
 namespace VirtoCommerce.NotificationsModule.Core.Types
 {
+    [SensitiveNotification]
     public class ResetPasswordEmailNotification : EmailNotification
     {
         public ResetPasswordEmailNotification() : base(nameof(ResetPasswordEmailNotification))

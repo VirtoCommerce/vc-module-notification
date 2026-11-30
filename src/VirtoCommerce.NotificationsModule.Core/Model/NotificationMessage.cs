@@ -13,13 +13,7 @@ namespace VirtoCommerce.NotificationsModule.Core.Model
         /// <summary>
         /// Discriminator of NotificationMessage, name of real message descendant
         /// </summary>
-        public string Type
-        {
-            get
-            {
-                return $"{Kind}Message";
-            }
-        }
+        public string Type => $"{Kind}Message";
 
         /// <summary>
         /// For detecting owner
@@ -70,6 +64,32 @@ namespace VirtoCommerce.NotificationsModule.Core.Model
         /// Status of message
         /// </summary>
         public NotificationMessageStatus Status { get; set; }
+
+        /// <summary>
+        /// True when the content is a redaction marker (with or without a reference to the protected store) instead of
+        /// rendered content. Computed from <see cref="GetRenderedContent"/>: it isn't stored, so it can't be used in queries.
+        /// </summary>
+        public bool IsContentRedacted => GetRenderedContent()?.StartsWith(ModuleConstants.MessageContent.RedactedMarker, StringComparison.Ordinal) == true;
+
+        /// <summary>
+        /// Returns the rendered content that is kept out of the journal and delivered by a sender
+        /// (email body, SMS text, a custom channel's payload).
+        /// Override in a custom message kind so its content is isolated too; the default returns <c>null</c>,
+        /// which means the kind has no content to isolate and the message is stored as is.
+        /// </summary>
+        public virtual string GetRenderedContent()
+        {
+            return null;
+        }
+
+        /// <summary>
+        /// Sets the rendered content: the real content for delivery, or the reference marker for storage.
+        /// Override together with <see cref="GetRenderedContent"/>. A kind with several content fields can
+        /// serialize them into one string here.
+        /// </summary>
+        public virtual void SetRenderedContent(string content)
+        {
+        }
 
         #region ICloneable members
 

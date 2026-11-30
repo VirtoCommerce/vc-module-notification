@@ -159,8 +159,6 @@
           "detail": "Visa detaljer",
           "sendAttemptCount": "Antal sändningsförsök",
           "resend-messages": "Skicka om meddelanden",
-          "search-in-body": "Sök i innehåll",
-          "search-in-body-hint": "Inkludera e-postinnehåll i nyckelordssökning (kan vara långsammare)",
           "filter-button-hint": "Filteralternativ",
           "filter-status": "Status",
           "filter-status-all": "Alla",
@@ -354,6 +352,44 @@
   "module": {
     "VirtoCommerce.Notifications": {
       "description": "Exportera eller importera aviseringar"
+    }
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "Lagring av innehåll, minuter",
+      "description": "Hur länge det genererade innehållet i ett meddelande sparas efter ett fel, för nya försök och omsändning. Innehållet raderas så snart meddelandet har skickats."
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "Lagring av känsligt innehåll, minuter",
+      "description": "Lagringstid för aviseringstyper med länk för återställning av lösenord, inloggningskod eller inbjudan. Inte längre än dessa token är giltiga."
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "Känsliga aviseringstyper",
+      "description": "Aviseringstyper vars innehåll innehåller en hemlighet, utöver typer som märkts med [SensitiveNotification] i koden. Lägg till egna typer som innehåller en token, en kod, en magisk länk eller en inbjudningslänk."
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "Radera utgånget innehåll",
+      "description": "Kör ett bakgrundsjobb som raderar meddelandeinnehåll när lagringstiden har gått ut. Journalposter behålls."
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "Schema för rensning av utgånget innehåll",
+      "description": "Cron-uttryck för jobbet som raderar utgånget meddelandeinnehåll"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "Efterbearbetning av innehåll slutförd",
+      "description": "Sätts när meddelanden som skapats före innehållsisoleringen har maskerats"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "Radera gamla journalposter",
+      "description": "Kör ett bakgrundsjobb som raderar journalposter som är äldre än lagringstiden"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "Lagring av journal, dagar",
+      "description": "Hur länge poster i aviseringsjournalen sparas. Standard är 396 dagar, ungefär 13 månader."
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "Schema för rensning av journalen",
+      "description": "Cron-uttryck för jobbet som raderar gamla journalposter"
     }
   }
 }
