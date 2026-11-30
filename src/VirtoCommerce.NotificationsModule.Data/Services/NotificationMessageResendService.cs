@@ -61,10 +61,10 @@ public class NotificationMessageResendService(
 
         await notificationMessageService.SaveNotificationMessagesAsync(messages);
 
-        foreach (var message in messages)
+        foreach (var id in messages.Select(x => x.Id))
         {
-            notificationSender.EnqueueNotificationSending(message.Id);
-            result.NewMessageIds.Add(message.Id);
+            notificationSender.EnqueueNotificationSending(id);
+            result.NewMessageIds.Add(id);
         }
 
         return result;
