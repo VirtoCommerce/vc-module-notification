@@ -14,29 +14,6 @@ angular.module('virtoCommerce.notificationsModule')
                     });
                 }
 
-                blade.openEmailHtmlBlade = function () {
-                    var newBlade = {
-                        id: 'emailHtmlContentBlade',
-                        controller: 'virtoCommerce.notificationsModule.notificationJournalDetailsContentController',
-                        template: 'Modules/$(VirtoCommerce.Notifications)/Scripts/blades/notification-journal-details-content.html',
-                        currentEntity: blade.currentEntity,
-                    };
-
-                    bladeNavigationService.showBlade(newBlade, blade);
-                }
-
-                if (blade.currentEntity.kind === 'EmailNotification') {
-                    blade.toolbarCommands = [
-                        {
-                            name: 'platform.commands.preview',
-                            icon: 'fas fa-eye',
-                            executeMethod: blade.openEmailHtmlBlade,
-                            canExecuteMethod: function () { return true; },
-                            permission: blade.readPermission,
-                        }
-                    ];
-                }
-
                 blade.initialize();
             }
         ]

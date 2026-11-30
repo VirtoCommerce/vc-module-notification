@@ -159,8 +159,6 @@
           "detail": "Afficher les détails",
           "sendAttemptCount": "Nombre de tentatives d'envoi",
           "resend-messages": "Renvoyer les messages",
-          "search-in-body": "Rechercher dans le corps",
-          "search-in-body-hint": "Inclure le contenu de l'e-mail dans la recherche par mot-clé (peut être plus lent)",
           "filter-button-hint": "Options de filtrage",
           "filter-status": "Statut",
           "filter-status-all": "Tous",
@@ -367,6 +365,44 @@
   "module": {
     "VirtoCommerce.Notifications": {
       "description": "Exporter ou importer des notifications"
+    }
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "Conservation du contenu, minutes",
+      "description": "Durée de conservation du contenu généré d'un message après une erreur, pour les nouvelles tentatives et le renvoi. Le contenu est supprimé dès l'envoi du message."
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "Conservation du contenu sensible, minutes",
+      "description": "Durée de conservation pour les types de notification contenant un lien de réinitialisation du mot de passe, un code de connexion ou une invitation. Pas plus longtemps que la validité de ces jetons."
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "Types de notification sensibles",
+      "description": "Types de notification dont le contenu comporte un secret, en plus des types marqués [SensitiveNotification] dans le code. Ajoutez vos propres types qui génèrent un jeton, un code, un lien magique ou un lien d'invitation."
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "Supprimer le contenu expiré",
+      "description": "Exécute une tâche en arrière-plan qui supprime le contenu des messages après sa durée de conservation. Les entrées du journal sont conservées."
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "Planification du nettoyage du contenu expiré",
+      "description": "Expression cron de la tâche qui supprime le contenu expiré des messages"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "Reprise du contenu terminée",
+      "description": "Défini lorsque les messages créés avant l'isolement du contenu ont été masqués"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "Supprimer les anciennes entrées du journal",
+      "description": "Exécute une tâche en arrière-plan qui supprime les entrées du journal plus anciennes que la durée de conservation"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "Conservation du journal, jours",
+      "description": "Durée de conservation des entrées du journal des notifications. Par défaut, 396 jours, soit environ 13 mois."
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "Planification du nettoyage du journal",
+      "description": "Expression cron de la tâche qui supprime les anciennes entrées du journal"
     }
   }
 }

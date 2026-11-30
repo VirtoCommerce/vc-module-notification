@@ -105,7 +105,6 @@
         "TITLE": "通知アクティビティ",
         "EMPTY": "メッセージがありません",
         "RESEND": "再送信",
-        "SEARCH_IN_BODY": "メッセージ本文を検索",
         "COLUMNS": {
           "NOTIFICATION": "通知",
           "RECIPIENT": "受信者",
@@ -116,7 +115,6 @@
         }
       },
       "MESSAGE": {
-        "BODY": "メッセージ",
         "FIELDS": {
           "ID": "ID",
           "SENT": "送信日時",

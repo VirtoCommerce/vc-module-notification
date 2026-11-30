@@ -65,12 +65,22 @@ namespace VirtoCommerce.NotificationsModule.Data.Repositories
             modelBuilder.Entity<NotificationMessageEntity>().Property(x => x.ModifiedBy).HasMaxLength(64);
             modelBuilder.Entity<NotificationMessageEntity>().HasDiscriminator<string>("Discriminator");
             modelBuilder.Entity<NotificationMessageEntity>().Property("Discriminator").HasMaxLength(128);
+            // The journal retention job deletes the oldest entries first.
+            modelBuilder.Entity<NotificationMessageEntity>().HasIndex(x => x.CreatedDate);
 
             modelBuilder.Entity<NotificationMessageEntity>().HasOne(x => x.Notification).WithMany()
                   .HasForeignKey(x => x.NotificationId).OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<EmailNotificationMessageEntity>();
             modelBuilder.Entity<SmsNotificationMessageEntity>();
+
+            #endregion
+
+            #region NotificationMessageContent
+
+            modelBuilder.Entity<NotificationMessageContentEntity>().ToTable("NotificationMessageContent").HasKey(x => x.MessageId);
+            modelBuilder.Entity<NotificationMessageContentEntity>().Property(x => x.MessageId).ValueGeneratedNever();
+            modelBuilder.Entity<NotificationMessageContentEntity>().HasIndex(x => x.ExpiresAt);
 
             #endregion
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -27,6 +28,7 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
         private readonly INotificationMessageSearchService _notificationMessageSearchService;
         private readonly INotificationMessageService _notificationMessageService;
         private readonly INotificationMessageSenderFactory _notificationMessageSenderFactory;
+        private readonly INotificationMessageResendService _notificationMessageResendService;
 
         public NotificationsController(
             INotificationSearchService notificationSearchService,
@@ -35,7 +37,8 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
             INotificationSender notificationSender,
             INotificationMessageSearchService notificationMessageSearchService,
             INotificationMessageService notificationMessageService,
-            INotificationMessageSenderFactory notificationMessageSenderFactory)
+            INotificationMessageSenderFactory notificationMessageSenderFactory,
+            INotificationMessageResendService notificationMessageResendService)
         {
             _notificationSearchService = notificationSearchService;
             _notificationService = notificationService;
@@ -44,6 +47,7 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
             _notificationMessageSearchService = notificationMessageSearchService;
             _notificationMessageService = notificationMessageService;
             _notificationMessageSenderFactory = notificationMessageSenderFactory;
+            _notificationMessageResendService = notificationMessageResendService;
         }
 
         /// <summary>
@@ -224,29 +228,17 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
         [Authorize(ModuleConstants.Security.Permissions.Update)]
         public async Task<IActionResult> ResendNotifications([FromBody] string[] messageIds)
         {
-            var messages = await _notificationMessageService.GetNotificationsMessageByIds(messageIds);
+            var result = await _notificationMessageResendService.ResendAsync(messageIds);
 
-            if (!messages.Any())
+            if (!result.MessagesFound)
             {
                 return NotFound("Messages to send not found");
             }
 
-            foreach (var message in messages)
+            if (result.UnavailableMessageIds.Count > 0)
             {
-                message.Id = null;
-                message.CreatedDate = DateTime.UtcNow;
-                message.Status = NotificationMessageStatus.Pending;
-                message.SendAttemptCount = 0;
-                message.LastSendAttemptDate = null;
-                message.LastSendError = null;
-                message.SendDate = null;
-            }
-
-            await _notificationMessageService.SaveNotificationMessagesAsync(messages);
-
-            foreach (var id in messages.Select(x => x.Id))
-            {
-                _notificationSender.EnqueueNotificationSending(id);
+                return Conflict($"Content of messages {string.Join(", ", result.UnavailableMessageIds)} has expired or been deleted. " +
+                                "Trigger the original action again, for example request a new password reset.");
             }
 
             return Ok();

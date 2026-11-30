@@ -159,8 +159,6 @@
           "detail": "显示详细信息",
           "sendAttemptCount": "发送尝试次数",
           "resend-messages": "重新发送消息",
-          "search-in-body": "搜索正文",
-          "search-in-body-hint": "在关键字搜索中包含邮件正文内容（可能较慢）",
           "filter-button-hint": "筛选选项",
           "filter-status": "状态",
           "filter-status-all": "全部",
@@ -367,6 +365,44 @@
   "module": {
     "VirtoCommerce.Notifications": {
       "description": "导出或导入通知"
+    }
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "内容保留时间（分钟）",
+      "description": "发生错误后，为重试和重新发送保留消息已生成内容的时长。消息发送成功后立即删除内容。"
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "敏感内容保留时间（分钟）",
+      "description": "包含密码重置链接、登录验证码或邀请的通知类型的保留时间。不应超过这些令牌的有效期。"
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "敏感通知类型",
+      "description": "除代码中标记为 [SensitiveNotification] 的类型外，内容包含机密信息的通知类型。请添加包含令牌、验证码、魔法链接或邀请链接的自定义类型。"
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "删除过期内容",
+      "description": "运行后台任务，删除超过保留期的消息内容。日志条目会保留。"
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "过期内容清理计划",
+      "description": "删除过期消息内容的任务的 cron 表达式"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "内容回填已完成",
+      "description": "在内容隔离之前创建的消息完成脱敏后设置"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "删除旧日志条目",
+      "description": "运行后台任务，删除超过保留期的日志条目"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "日志保留时间（天）",
+      "description": "通知日志条目的保留时长。默认值 396 天约为 13 个月。"
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "日志清理计划",
+      "description": "删除旧日志条目的任务的 cron 表达式"
     }
   }
 }

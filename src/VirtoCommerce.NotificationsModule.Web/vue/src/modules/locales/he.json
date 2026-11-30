@@ -105,7 +105,6 @@
         "TITLE": "פעילות התראות",
         "EMPTY": "אין הודעות",
         "RESEND": "שליחה חוזרת",
-        "SEARCH_IN_BODY": "חיפוש בגוף ההודעה",
         "COLUMNS": {
           "NOTIFICATION": "התראה",
           "RECIPIENT": "נמען",
@@ -116,7 +115,6 @@
         }
       },
       "MESSAGE": {
-        "BODY": "הודעה",
         "FIELDS": {
           "ID": "מזהה",
           "SENT": "תאריך שליחה",

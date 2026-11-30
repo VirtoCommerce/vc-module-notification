@@ -10,13 +10,6 @@
             </button>
             <div class="journal-filter-panel" ng-if="filter.showPanel" ng-click="$event.stopPropagation()">
                 <div class="journal-filter-panel__row">
-                    <span class="journal-filter-panel__label">{{'notifications.blades.notifications-journal.labels.search-in-body' | translate}}</span>
-                    <label class="form-label __switch" style="margin: 0;">
-                        <input type="checkbox" ng-model="filter.searchInBody" ng-change="filter.criteriaChanged()">
-                        <span class="switch"></span>
-                    </label>
-                </div>
-                <div class="journal-filter-panel__row">
                     <span class="journal-filter-panel__label">{{'notifications.blades.notifications-journal.labels.filter-status' | translate}}</span>
                     <select class="journal-filter-panel__select" ng-model="filter.status" ng-change="filter.criteriaChanged()"
                             ng-options="s.value as (s.label | translate) for s in filter.statuses">

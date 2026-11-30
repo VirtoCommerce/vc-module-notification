@@ -40,6 +40,9 @@ namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
         private readonly Mock<INotificationMessageSender> _messageSenderMock;
         private readonly Mock<INotificationMessageSenderFactory> _senderFactoryMock;
         private readonly Mock<IBackgroundJob> _backgroundJob;
+
+        // Content isolation is covered by NotificationSenderContentIsolationUnitTests; here the content stays on the message.
+        private readonly Mock<INotificationMessageContentService> _contentServiceMock = TestContent.CreatePassThroughContentService();
         private readonly Mock<INotificationLayoutService> _notificationLayoutServiceMock;
         private readonly Mock<INotificationLayoutSearchService> _notificationLayoutSearchService;
         private readonly Mock<INotificationSearchService> _notificationSearchServiceMock;
@@ -65,7 +68,7 @@ namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
             _backgroundJob.Setup(x => x.Enqueue<SendNotificationMessageJob>(It.IsAny<object>(), It.IsAny<EnqueueOptions>(), It.IsAny<CancellationToken>())).ReturnsAsync("job-id");
             BackgroundJob.Initialize(new ServiceCollection().AddScoped(_ => _backgroundJob.Object).BuildServiceProvider());
 
-            _sender = new NotificationSender(_templateRender, _messageServiceMock.Object, _senderFactoryMock.Object);
+            _sender = GetNotificationSender();
 
             if (!AbstractTypeFactory<NotificationTemplate>.AllTypeInfos.SelectMany(x => x.AllSubclasses).Contains(typeof(EmailNotificationTemplate)))
                 AbstractTypeFactory<NotificationTemplate>.RegisterType<EmailNotificationTemplate>().MapToType<NotificationTemplateEntity>();
@@ -443,7 +446,7 @@ namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
             _messageServiceMock.Setup(ms => ms.SaveNotificationMessagesAsync(new NotificationMessage[] { message }));
             _messageSenderMock.Setup(ms => ms.SendNotificationAsync(It.IsAny<NotificationMessage>())).Throws(new SmtpException());
 
-            var sender = new NotificationSender(_templateRender, _messageServiceMock.Object, _senderFactoryMock.Object);
+            var sender = GetNotificationSender();
 
             //Act
             var result = await sender.SendNotificationAsync(notification);
@@ -522,14 +525,17 @@ namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
 
             //Assert
             Assert.False(sendResult.IsSuccess);
-            Assert.Equal("Can't send notification message by . There are errors.", sendResult.ErrorMessage);
+            // The message gets its id before the first save (content isolation needs it), so the id is in the text.
+            Assert.StartsWith("Can't send notification message by ", sendResult.ErrorMessage);
+            Assert.EndsWith(". There are errors.", sendResult.ErrorMessage);
         }
 
         private NotificationSender GetNotificationSender()
         {
             return new NotificationSender(_templateRender,
                 _messageServiceMock.Object,
-                _senderFactoryMock.Object);
+                _senderFactoryMock.Object,
+                _contentServiceMock.Object);
         }
     }
 }

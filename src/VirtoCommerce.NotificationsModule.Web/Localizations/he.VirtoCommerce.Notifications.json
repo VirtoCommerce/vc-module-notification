@@ -9,5 +9,43 @@
     "notifications:import": "ייבוא נתוני התראות",
     "notifications:templates:read": "קריאת נתוני תבניות",
     "notifications:templates:create": "יצירת נתוני תבניות"
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "זמן שמירת תוכן, דקות",
+      "description": "כמה זמן נשמר התוכן שנוצר עבור הודעה לאחר שגיאה, לניסיונות חוזרים ולשליחה מחדש. התוכן נמחק מיד לאחר שליחת ההודעה."
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "זמן שמירת תוכן רגיש, דקות",
+      "description": "זמן השמירה לסוגי התראות הכוללים קישור לאיפוס סיסמה, קוד כניסה או הזמנה. לא יותר מתוקף האסימונים האלה."
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "סוגי התראות רגישים",
+      "description": "סוגי התראות שהתוכן שלהם כולל סוד, בנוסף לסוגים המסומנים ב-[SensitiveNotification] בקוד. הוסיפו סוגים משלכם הכוללים אסימון, קוד, קישור קסם או קישור הזמנה."
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "מחיקת תוכן שפג תוקפו",
+      "description": "מפעיל משימת רקע שמוחקת את תוכן ההודעות לאחר תום זמן השמירה. רשומות היומן נשמרות."
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "תזמון ניקוי תוכן שפג תוקפו",
+      "description": "ביטוי cron למשימה שמוחקת תוכן הודעות שפג תוקפו"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "השלמת עיבוד התוכן הקיים",
+      "description": "מוגדר לאחר שהתוכן של הודעות שנוצרו לפני בידוד התוכן הוסתר"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "מחיקת רשומות יומן ישנות",
+      "description": "מפעיל משימת רקע שמוחקת רשומות יומן ישנות מזמן השמירה"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "זמן שמירת היומן, ימים",
+      "description": "כמה זמן נשמרות רשומות ביומן ההתראות. ברירת המחדל, 396 ימים, היא כ-13 חודשים."
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "תזמון ניקוי היומן",
+      "description": "ביטוי cron למשימה שמוחקת רשומות יומן ישנות"
+    }
   }
 }

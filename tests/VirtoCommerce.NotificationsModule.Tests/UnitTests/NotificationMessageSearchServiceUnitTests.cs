@@ -192,7 +192,7 @@ public class NotificationMessageSearchServiceUnitTests
     }
 
     [Fact]
-    public async Task SearchMessageAsync_ShouldFilterByBodyKeyword_WhenSearchInBodyIsTrue()
+    public async Task SearchMessageAsync_ShouldIgnoreSearchInBody_BodyIsNeverSearched()
     {
         // Arrange
         var keyword = "MagicWord";
@@ -218,12 +218,10 @@ public class NotificationMessageSearchServiceUnitTests
         // Act
         var result = await _searchService.SearchMessageAsync(searchCriteria);
 
-        // Assert
+        // Assert: message content isn't searchable, even when the obsolete flag asks for it
         Assert.NotNull(result);
-        Assert.Equal(1, result.TotalCount);
-        Assert.Single(result.Results);
-        var firstResult = (EmailNotificationMessage)result.Results.First();
-        Assert.Contains(keyword, firstResult.Body);
+        Assert.Equal(0, result.TotalCount);
+        Assert.Empty(result.Results);
     }
 
     [Fact]

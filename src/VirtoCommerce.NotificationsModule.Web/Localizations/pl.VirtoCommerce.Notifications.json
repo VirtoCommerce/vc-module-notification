@@ -159,8 +159,6 @@
           "detail": "Pokaż szczegóły",
           "sendAttemptCount": "Liczba prób wysyłki",
           "resend-messages": "Wyślij ponownie wiadomości",
-          "search-in-body": "Szukaj w treści",
-          "search-in-body-hint": "Uwzględnij treść e-maila w wyszukiwaniu słów kluczowych (może być wolniejsze)",
           "filter-button-hint": "Opcje filtrowania",
           "filter-status": "Status",
           "filter-status-all": "Wszystkie",
@@ -367,6 +365,44 @@
   "module": {
     "VirtoCommerce.Notifications": {
       "description": "Eksportuj lub importuj powiadomienia"
+    }
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "Przechowywanie treści, minuty",
+      "description": "Jak długo wygenerowana treść wiadomości jest przechowywana po błędzie na potrzeby ponowień i ponownego wysłania. Treść jest usuwana zaraz po wysłaniu wiadomości."
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "Przechowywanie treści poufnych, minuty",
+      "description": "Czas przechowywania dla typów powiadomień z linkiem resetowania hasła, kodem logowania lub zaproszeniem. Nie dłużej niż ważność tych tokenów."
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "Poufne typy powiadomień",
+      "description": "Typy powiadomień, których treść zawiera sekret, oprócz typów oznaczonych w kodzie [SensitiveNotification]. Dodaj własne typy zawierające token, kod, magiczny link lub link z zaproszeniem."
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "Usuwaj wygasłą treść",
+      "description": "Uruchamia zadanie w tle, które usuwa treść wiadomości po upływie okresu przechowywania. Wpisy dziennika pozostają."
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "Harmonogram usuwania wygasłej treści",
+      "description": "Wyrażenie cron dla zadania usuwającego wygasłą treść wiadomości"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "Uzupełnienie treści zakończone",
+      "description": "Ustawiane, gdy wiadomości utworzone przed izolacją treści zostały zamaskowane"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "Usuwaj stare wpisy dziennika",
+      "description": "Uruchamia zadanie w tle, które usuwa wpisy dziennika starsze niż okres przechowywania"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "Przechowywanie dziennika, dni",
+      "description": "Jak długo przechowywane są wpisy dziennika powiadomień. Domyślnie 396 dni, czyli około 13 miesięcy."
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "Harmonogram czyszczenia dziennika",
+      "description": "Wyrażenie cron dla zadania usuwającego stare wpisy dziennika"
     }
   }
 }

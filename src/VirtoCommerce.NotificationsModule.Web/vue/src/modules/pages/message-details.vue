@@ -95,19 +95,7 @@
           :model-value="item.lastSendError"
         />
         <VcCard
-          v-if="email"
-          :header="$t('NOTIFICATIONS.PAGES.MESSAGE.BODY')"
-        >
-          <!-- sandboxed: the sent e-mail's styles and scripts stay out of the shell -->
-          <iframe
-            class="ntf-preview"
-            sandbox=""
-            :srcdoc="item.body"
-            :title="$t('NOTIFICATIONS.PAGES.MESSAGE.BODY')"
-          />
-        </VcCard>
-        <VcCard
-          v-else
+          v-if="!email"
           :header="$t('NOTIFICATIONS.PAGES.TEMPLATE.FIELDS.MESSAGE')"
         >
           <div class="ntf-message">{{ item.message }}</div>
