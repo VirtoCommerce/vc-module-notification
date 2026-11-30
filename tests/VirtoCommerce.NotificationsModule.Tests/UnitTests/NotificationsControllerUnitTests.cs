@@ -25,7 +25,8 @@ namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
                 Mock.Of<INotificationSender>(),
                 Mock.Of<INotificationMessageSearchService>(),
                 Mock.Of<INotificationMessageService>(),
-                Mock.Of<INotificationMessageSenderFactory>());
+                Mock.Of<INotificationMessageSenderFactory>(),
+                Mock.Of<INotificationMessageResendService>());
         }
 
         public static TheoryData<NotificationTemplateRequest> UnboundRequests => new()

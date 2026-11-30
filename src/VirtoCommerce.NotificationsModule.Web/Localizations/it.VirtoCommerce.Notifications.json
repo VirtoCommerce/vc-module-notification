@@ -159,8 +159,6 @@
           "detail": "Mostra dettagli",
           "sendAttemptCount": "Conteggio tentativi di invio",
           "resend-messages": "Reinvia messaggi",
-          "search-in-body": "Cerca nel corpo",
-          "search-in-body-hint": "Includere il contenuto dell'e-mail nella ricerca per parola chiave (potrebbe essere più lento)",
           "filter-button-hint": "Opzioni filtro",
           "filter-status": "Stato",
           "filter-status-all": "Tutti",
@@ -367,6 +365,44 @@
   "module": {
     "VirtoCommerce.Notifications": {
       "description": "Esporta o importa notifiche"
+    }
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "Conservazione del contenuto, minuti",
+      "description": "Per quanto tempo il contenuto generato di un messaggio viene conservato dopo un errore, per nuovi tentativi e reinvii. Il contenuto viene eliminato non appena il messaggio è inviato."
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "Conservazione del contenuto sensibile, minuti",
+      "description": "Conservazione per i tipi di notifica con link di reimpostazione password, codice di accesso o invito. Non oltre la validità di questi token."
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "Tipi di notifica sensibili",
+      "description": "Tipi di notifica il cui contenuto include un segreto, oltre ai tipi contrassegnati con [SensitiveNotification] nel codice. Aggiungi i tuoi tipi che generano un token, un codice, un magic link o un link di invito."
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "Elimina il contenuto scaduto",
+      "description": "Esegue un job in background che elimina il contenuto dei messaggi scaduta la conservazione. Le voci del registro vengono mantenute."
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "Pianificazione della pulizia del contenuto scaduto",
+      "description": "Espressione cron del job che elimina il contenuto scaduto dei messaggi"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "Bonifica del contenuto completata",
+      "description": "Impostato quando i messaggi creati prima dell'isolamento del contenuto sono stati oscurati"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "Elimina le voci di registro vecchie",
+      "description": "Esegue un job in background che elimina le voci di registro più vecchie del periodo di conservazione"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "Conservazione del registro, giorni",
+      "description": "Per quanto tempo vengono conservate le voci del registro delle notifiche. Il valore predefinito, 396 giorni, è di circa 13 mesi."
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "Pianificazione della pulizia del registro",
+      "description": "Espressione cron del job che elimina le voci di registro vecchie"
     }
   }
 }

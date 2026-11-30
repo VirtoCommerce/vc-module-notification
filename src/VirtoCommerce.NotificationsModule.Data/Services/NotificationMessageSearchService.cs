@@ -93,37 +93,20 @@ namespace VirtoCommerce.NotificationsModule.Data.Services
                 query = query.Where(x => x.CreatedDate <= criteria.EndDate.Value);
             }
 
+            // Message content isn't stored in the journal, so the keyword never searches it (SearchInBody is ignored).
             if (!string.IsNullOrEmpty(criteria.Keyword))
             {
-                if (criteria.SearchInBody)
-                {
-                    query = query.Where(x =>
-                        x.Status.Contains(criteria.Keyword) ||
-                        x.NotificationType.Contains(criteria.Keyword) ||
-                        x.LastSendError.Contains(criteria.Keyword) ||
-                        (x is EmailNotificationMessageEntity && (
-                             ((EmailNotificationMessageEntity)x).To.Contains(criteria.Keyword) ||
-                             ((EmailNotificationMessageEntity)x).ReplyTo.Contains(criteria.Keyword) ||
-                             ((EmailNotificationMessageEntity)x).From.Contains(criteria.Keyword) ||
-                             ((EmailNotificationMessageEntity)x).Subject.Contains(criteria.Keyword) ||
-                             ((EmailNotificationMessageEntity)x).CC.Contains(criteria.Keyword) ||
-                             ((EmailNotificationMessageEntity)x).BCC.Contains(criteria.Keyword) ||
-                             ((EmailNotificationMessageEntity)x).Body.Contains(criteria.Keyword))));
-                }
-                else
-                {
-                    query = query.Where(x =>
-                        x.Status.Contains(criteria.Keyword) ||
-                        x.NotificationType.Contains(criteria.Keyword) ||
-                        x.LastSendError.Contains(criteria.Keyword) ||
-                        (x is EmailNotificationMessageEntity && (
-                             ((EmailNotificationMessageEntity)x).To.Contains(criteria.Keyword) ||
-                             ((EmailNotificationMessageEntity)x).ReplyTo.Contains(criteria.Keyword) ||
-                             ((EmailNotificationMessageEntity)x).From.Contains(criteria.Keyword) ||
-                             ((EmailNotificationMessageEntity)x).Subject.Contains(criteria.Keyword) ||
-                             ((EmailNotificationMessageEntity)x).CC.Contains(criteria.Keyword) ||
-                             ((EmailNotificationMessageEntity)x).BCC.Contains(criteria.Keyword))));
-                }
+                query = query.Where(x =>
+                    x.Status.Contains(criteria.Keyword) ||
+                    x.NotificationType.Contains(criteria.Keyword) ||
+                    x.LastSendError.Contains(criteria.Keyword) ||
+                    (x is EmailNotificationMessageEntity && (
+                         ((EmailNotificationMessageEntity)x).To.Contains(criteria.Keyword) ||
+                         ((EmailNotificationMessageEntity)x).ReplyTo.Contains(criteria.Keyword) ||
+                         ((EmailNotificationMessageEntity)x).From.Contains(criteria.Keyword) ||
+                         ((EmailNotificationMessageEntity)x).Subject.Contains(criteria.Keyword) ||
+                         ((EmailNotificationMessageEntity)x).CC.Contains(criteria.Keyword) ||
+                         ((EmailNotificationMessageEntity)x).BCC.Contains(criteria.Keyword))));
             }
 
             return query;

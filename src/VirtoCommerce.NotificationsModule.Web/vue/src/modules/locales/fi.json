@@ -105,7 +105,6 @@
         "TITLE": "Ilmoitusaktiviteetti",
         "EMPTY": "Ei viestejä",
         "RESEND": "Lähetä uudelleen",
-        "SEARCH_IN_BODY": "Hae viestin sisällöstä",
         "COLUMNS": {
           "NOTIFICATION": "Ilmoitus",
           "RECIPIENT": "Vastaanottaja",
@@ -116,7 +115,6 @@
         }
       },
       "MESSAGE": {
-        "BODY": "Viesti",
         "FIELDS": {
           "ID": "Tunnus",
           "SENT": "Lähetetty",

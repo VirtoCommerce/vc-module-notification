@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using VirtoCommerce.Notifications.Core.Types;
 using VirtoCommerce.NotificationsModule.Core;
 using VirtoCommerce.NotificationsModule.Core.Model;
@@ -86,8 +87,8 @@ namespace VirtoCommerce.NotificationsModule.Web
             serviceCollection.AddTransient<IEmailAttachmentService, EmailAttachmentService>();
 
             serviceCollection.AddTransient<RequestPasswordResetHandler>();
-            serviceCollection.AddBackgroundJob<SendResetPasswordNotificationJob>();
-            serviceCollection.AddBackgroundJob<SendNotificationMessageJob>();
+
+            AddMessageContentIsolation(serviceCollection);
 
             serviceCollection.AddTransient<INotificationLayoutService, NotificationLayoutService>();
             serviceCollection.AddTransient<INotificationLayoutSearchService, NotificationLayoutSearchService>();
@@ -141,6 +142,30 @@ namespace VirtoCommerce.NotificationsModule.Web
                 builder.SetRendererLoopLimit(Configuration["Notifications:LiquidRenderOptions:LoopLimit"].TryParse(ModuleConstants.DefaultLiquidRendererLoopLimit));
                 builder.SetTemplateLanguage(Configuration["Notifications:LiquidRenderOptions:TemplateLanguage"]);
             });
+        }
+
+        /// <summary>
+        /// Message content isolation: rendered content lives outside the journal, encrypted, only until delivery.
+        /// </summary>
+        private static void AddMessageContentIsolation(IServiceCollection serviceCollection)
+        {
+            serviceCollection.AddTransient<INotificationMessageContentRepository, NotificationMessageContentRepository>();
+            serviceCollection.AddTransient<Func<INotificationMessageContentRepository>>(provider => () => provider.CreateScope().ServiceProvider.GetService<INotificationMessageContentRepository>());
+            serviceCollection.AddSingleton<NotificationContentProtector>();
+            serviceCollection.AddTransient<INotificationMessageContentService, NotificationMessageContentService>();
+            serviceCollection.AddTransient<INotificationMessageResendService, NotificationMessageResendService>();
+
+            // Payloads carry ids only. Not triggerable by name: sending and reset jobs must not be started with arbitrary input.
+            #pragma warning disable VC0016 // Still drains reset jobs queued by earlier versions
+            serviceCollection.AddBackgroundJob<SendResetPasswordNotificationJob>(triggerable: false);
+            #pragma warning restore VC0016
+            serviceCollection.AddBackgroundJob<SendNotificationMessageJob>(triggerable: false);
+            serviceCollection.AddRecurringJob<PurgeNotificationContentJob, PurgeNotificationContentPayload>(schedule => schedule
+                .WithId("Notifications.PurgeContent")
+                .FromSettings(ModuleConstants.Settings.Content.PurgeEnabled, ModuleConstants.Settings.Content.PurgeCron));
+            serviceCollection.AddRecurringJob<PurgeNotificationJournalJob, PurgeNotificationJournalPayload>(schedule => schedule
+                .WithId("Notifications.PurgeJournal")
+                .FromSettings(ModuleConstants.Settings.Journal.RetentionEnabled, ModuleConstants.Settings.Journal.PurgeCron));
         }
 
         public void PostInitialize(IApplicationBuilder appBuilder)

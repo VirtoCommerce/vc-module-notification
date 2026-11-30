@@ -1,5 +1,12 @@
+using VirtoCommerce.NotificationsModule.Core.Model;
+
 namespace VirtoCommerce.NotificationsSampleModule.Web.Types
 {
+    /// <summary>
+    /// The rendered email carries <see cref="ActivationLink"/>, which works like a credential, so the type is marked
+    /// <see cref="SensitiveNotificationAttribute"/>: its content is kept for the shorter sensitive retention period.
+    /// </summary>
+    [SensitiveNotification]
     public class CustomerInvitationNotification : CustomerNotificationBase, ICustomerInvitationNotification
     {
         public CustomerInvitationNotification()

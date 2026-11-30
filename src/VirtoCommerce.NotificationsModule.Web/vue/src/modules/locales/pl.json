@@ -105,7 +105,6 @@
         "TITLE": "Aktywność powiadomień",
         "EMPTY": "Brak wiadomości",
         "RESEND": "Wyślij ponownie",
-        "SEARCH_IN_BODY": "Szukaj w treści wiadomości",
         "COLUMNS": {
           "NOTIFICATION": "Powiadomienie",
           "RECIPIENT": "Odbiorca",
@@ -116,7 +115,6 @@
         }
       },
       "MESSAGE": {
-        "BODY": "Wiadomość",
         "FIELDS": {
           "ID": "ID",
           "SENT": "Wysłano",

@@ -9,5 +9,43 @@
     "notifications:import": "استيراد بيانات الإشعارات",
     "notifications:templates:read": "قراءة بيانات القوالب",
     "notifications:templates:create": "إنشاء بيانات القوالب"
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "مدة الاحتفاظ بالمحتوى، بالدقائق",
+      "description": "مدة الاحتفاظ بالمحتوى المُنشأ للرسالة بعد حدوث خطأ لإعادة المحاولة وإعادة الإرسال. يُحذف المحتوى فور إرسال الرسالة."
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "مدة الاحتفاظ بالمحتوى الحساس، بالدقائق",
+      "description": "مدة الاحتفاظ لأنواع الإشعارات التي تتضمن رابط إعادة تعيين كلمة المرور أو رمز تسجيل الدخول أو دعوة. لا تتجاوز مدة صلاحية هذه الرموز."
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "أنواع الإشعارات الحساسة",
+      "description": "أنواع الإشعارات التي يتضمن محتواها سرًا، بالإضافة إلى الأنواع المعلّمة بـ [SensitiveNotification] في الشيفرة. أضف أنواعك التي تتضمن رمزًا مميزًا أو رمز تحقق أو رابطًا سحريًا أو رابط دعوة."
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "حذف المحتوى منتهي الصلاحية",
+      "description": "يشغّل مهمة في الخلفية تحذف محتوى الرسائل بعد انتهاء مدة الاحتفاظ. تبقى إدخالات السجل محفوظة."
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "جدول تنظيف المحتوى منتهي الصلاحية",
+      "description": "تعبير cron للمهمة التي تحذف محتوى الرسائل منتهي الصلاحية"
+    },
+    "Notifications.Content.BackfillCompleted": {
+      "title": "اكتملت معالجة المحتوى السابق",
+      "description": "يُعيَّن عند إخفاء محتوى الرسائل التي أُنشئت قبل عزل المحتوى"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "حذف إدخالات السجل القديمة",
+      "description": "يشغّل مهمة في الخلفية تحذف إدخالات السجل الأقدم من مدة الاحتفاظ"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "مدة الاحتفاظ بالسجل، بالأيام",
+      "description": "مدة الاحتفاظ بإدخالات سجل الإشعارات. القيمة الافتراضية 396 يومًا، أي نحو 13 شهرًا."
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "جدول تنظيف السجل",
+      "description": "تعبير cron للمهمة التي تحذف إدخالات السجل القديمة"
+    }
   }
 }

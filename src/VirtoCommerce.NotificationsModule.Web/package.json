@@ -20,5 +20,12 @@
   },
   "webpack": {
     "stats": "verbose"
+  },
+  "overrides": {
+    "js-beautify": {
+      "glob": "^14.0.2",
+      "editorconfig": "^4.0.2",
+      "nopt": "^9.0.0"
+    }
   }
 }

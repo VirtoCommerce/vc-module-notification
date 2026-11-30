@@ -159,8 +159,6 @@
           "detail": "Mostrar detalles",
           "sendAttemptCount": "Cantidad de intentos de envío",
           "resend-messages": "Reenviar mensajes",
-          "search-in-body": "Buscar en el cuerpo",
-          "search-in-body-hint": "Incluir el contenido del correo en la búsqueda por palabra clave (puede ser más lento)",
           "filter-button-hint": "Opciones de filtro",
           "filter-status": "Estado",
           "filter-status-all": "Todos",
@@ -367,6 +365,40 @@
   "module": {
     "VirtoCommerce.Notifications": {
       "description": "Exportar o importar notificaciones"
+    }
+  },
+  "settings": {
+    "Notifications.Content.Retention": {
+      "title": "Retención del contenido, minutos",
+      "description": "Cuánto tiempo se conserva el contenido generado de un mensaje tras un error, para reintentos y reenvíos. El contenido se elimina en cuanto se envía el mensaje."
+    },
+    "Notifications.Content.SensitiveRetention": {
+      "title": "Retención del contenido sensible, minutos",
+      "description": "Retención para tipos de notificación con enlace de restablecimiento de contraseña, código de acceso o invitación. No más que la validez de esos tokens."
+    },
+    "Notifications.Content.SensitiveTypes": {
+      "title": "Tipos de notificación sensibles",
+      "description": "Tipos de notificación cuyo contenido incluye un secreto, además de los marcados con [SensitiveNotification] en el código. Añada sus propios tipos que generen un token, código, enlace mágico o enlace de invitación."
+    },
+    "Notifications.Content.PurgeEnabled": {
+      "title": "Eliminar contenido caducado",
+      "description": "Ejecuta una tarea en segundo plano que elimina el contenido de los mensajes una vez vencida su retención. Las entradas del registro se conservan."
+    },
+    "Notifications.Content.PurgeCron": {
+      "title": "Programación de limpieza del contenido caducado",
+      "description": "Expresión cron de la tarea que elimina el contenido caducado de los mensajes"
+    },
+    "Notifications.Journal.RetentionEnabled": {
+      "title": "Eliminar entradas antiguas del registro",
+      "description": "Ejecuta una tarea en segundo plano que elimina las entradas del registro más antiguas que el período de retención"
+    },
+    "Notifications.Journal.Retention": {
+      "title": "Retención del registro, días",
+      "description": "Cuánto tiempo se conservan las entradas del registro de notificaciones. El valor predeterminado, 396 días, equivale a unos 13 meses."
+    },
+    "Notifications.Journal.PurgeCron": {
+      "title": "Programación de limpieza del registro",
+      "description": "Expresión cron de la tarea que elimina las entradas antiguas del registro"
     }
   }
 }

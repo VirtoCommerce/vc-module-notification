@@ -16,13 +16,17 @@ namespace VirtoCommerce.NotificationsModule.Data.Validation
                 RuleFor(m => ((EmailNotificationMessage)m).From).NotEmpty().EmailAddress().When(m => ((EmailNotificationMessage)m).From != null);
                 RuleFor(m => ((EmailNotificationMessage)m).To).NotEmpty().EmailAddress();
                 RuleFor(m => ((EmailNotificationMessage)m).Subject).NotEmpty();
+                #pragma warning disable VC0016
                 RuleFor(m => ((EmailNotificationMessage)m).Body).NotEmpty();
+                #pragma warning restore VC0016
             });
 
             When(model => model.GetType() == typeof(SmsNotificationMessage), () =>
             {
                 RuleFor(m => ((SmsNotificationMessage)m).Number).NotEmpty();
+                #pragma warning disable VC0016
                 RuleFor(m => ((SmsNotificationMessage)m).Message).NotEmpty();
+                #pragma warning restore VC0016
             });
 
         }

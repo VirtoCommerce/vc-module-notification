@@ -24,6 +24,7 @@ using VirtoCommerce.NotificationsModule.SendGrid;
 using VirtoCommerce.NotificationsModule.Smtp;
 using VirtoCommerce.NotificationsModule.Tests.Model;
 using VirtoCommerce.NotificationsModule.Tests.NotificationTypes;
+using VirtoCommerce.NotificationsModule.Tests.Common;
 using VirtoCommerce.NotificationsModule.Twilio;
 using VirtoCommerce.Platform.Core.Common;
 using Xunit;
@@ -310,7 +311,8 @@ namespace VirtoCommerce.NotificationsModule.Tests.IntegrationTests
         private NotificationSender GetNotificationSender()
         {
             _notificationMessageSenderFactory = new NotificationMessageSenderFactory(new List<INotificationMessageSender>() { _messageSender });
-            return new NotificationSender(_templateRender, _messageServiceMock.Object, _notificationMessageSenderFactory);
+            return new NotificationSender(_templateRender, _messageServiceMock.Object, _notificationMessageSenderFactory,
+                TestContent.CreatePassThroughContentService().Object);
         }
 
         private Notification GetNotification()

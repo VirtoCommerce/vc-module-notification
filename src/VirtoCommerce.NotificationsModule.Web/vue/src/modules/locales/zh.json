@@ -105,7 +105,6 @@
         "TITLE": "通知活动",
         "EMPTY": "没有消息",
         "RESEND": "重新发送",
-        "SEARCH_IN_BODY": "在消息正文中搜索",
         "COLUMNS": {
           "NOTIFICATION": "通知",
           "RECIPIENT": "收件人",
@@ -116,7 +115,6 @@
         }
       },
       "MESSAGE": {
-        "BODY": "消息",
         "FIELDS": {
           "ID": "ID",
           "SENT": "发送时间",

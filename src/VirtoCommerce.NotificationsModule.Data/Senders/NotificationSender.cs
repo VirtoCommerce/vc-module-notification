@@ -2,7 +2,9 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Polly;
+using VirtoCommerce.NotificationsModule.Core;
 using VirtoCommerce.NotificationsModule.Core.Exceptions;
+using VirtoCommerce.NotificationsModule.Core.Extensions;
 using VirtoCommerce.NotificationsModule.Core.Model;
 using VirtoCommerce.NotificationsModule.Core.Services;
 using VirtoCommerce.NotificationsModule.Data.BackgroundJobs;
@@ -12,21 +14,14 @@ using VirtoCommerce.Platform.Core.Jobs;
 
 namespace VirtoCommerce.NotificationsModule.Data.Senders
 {
-    public class NotificationSender : INotificationSender
+    public class NotificationSender(
+        INotificationTemplateRenderer notificationTemplateRender,
+        INotificationMessageService notificationMessageService,
+        INotificationMessageSenderFactory notificationMessageAccessor,
+        INotificationMessageContentService notificationMessageContentService)
+        : INotificationSender
     {
-        private readonly int _maxRetryAttempts = 1;
-        private readonly INotificationTemplateRenderer _notificationTemplateRender;
-        private readonly INotificationMessageService _notificationMessageService;
-        private readonly INotificationMessageSenderFactory _notificationMessageSenderFactory;
-
-        public NotificationSender(INotificationTemplateRenderer notificationTemplateRender
-            , INotificationMessageService notificationMessageService
-            , INotificationMessageSenderFactory notificationMessageAccessor)
-        {
-            _notificationTemplateRender = notificationTemplateRender;
-            _notificationMessageService = notificationMessageService;
-            _notificationMessageSenderFactory = notificationMessageAccessor;
-        }
+        private const int MaxRetryAttempts = 1;
 
         public async Task ScheduleSendNotificationAsync(Notification notification)
         {
@@ -34,16 +29,13 @@ namespace VirtoCommerce.NotificationsModule.Data.Senders
             {
                 var message = await CreateMessageAsync(notification);
 
-                EnqueueNotificationSending(message.Id);
+                await EnqueueNotificationSendingAsync(message.Id);
             }
         }
 
         public async Task<NotificationSendResult> SendNotificationAsync(Notification notification)
         {
-            if (notification == null)
-            {
-                throw new ArgumentNullException(nameof(notification));
-            }
+            ArgumentNullException.ThrowIfNull(notification);
 
             if (notification.IsActive.GetValueOrDefault())
             {
@@ -57,18 +49,33 @@ namespace VirtoCommerce.NotificationsModule.Data.Senders
 
         public void EnqueueNotificationSending(string messageId)
         {
-            _ = BackgroundJob.Enqueue<SendNotificationMessageJob>(new SendNotificationMessagePayload { MessageId = messageId });
+            _ = EnqueueNotificationSendingAsync(messageId);
         }
 
-        public async Task<NotificationSendResult> TrySendNotificationMessageAsync(string messageId)
+        /// <summary>
+        /// Enqueues delivery through the Background Jobs module. The payload carries the message id only.
+        /// </summary>
+        public virtual Task EnqueueNotificationSendingAsync(string messageId)
+        {
+            return BackgroundJob.Enqueue<SendNotificationMessageJob>(new SendNotificationMessagePayload { MessageId = messageId });
+        }
+
+        public virtual async Task<NotificationSendResult> TrySendNotificationMessageAsync(string messageId)
         {
             var result = new NotificationSendResult();
 
-            var message = (await _notificationMessageService.GetNotificationsMessageByIds(new[] { messageId })).FirstOrDefault();
+            var message = (await notificationMessageService.GetNotificationsMessageByIds([messageId])).FirstOrDefault();
 
             if (message == null)
             {
                 result.ErrorMessage = $"Can't find notification message by {messageId}";
+                return result;
+            }
+
+            if (message.Status == NotificationMessageStatus.Sent)
+            {
+                // A job can run twice (engine retry, at-least-once delivery): never send the same message again.
+                result.IsSuccess = true;
                 return result;
             }
 
@@ -78,13 +85,23 @@ namespace VirtoCommerce.NotificationsModule.Data.Senders
                 return result;
             }
 
-            var policy = Policy.Handle<SentNotificationException>().WaitAndRetryAsync(_maxRetryAttempts, retryAttempt => TimeSpan.FromSeconds(Math.Pow(3, retryAttempt)));
+            if (!await notificationMessageContentService.TryRestoreAsync(message))
+            {
+                result.ErrorMessage = "Failed to send message.";
+                message.LastSendAttemptDate = DateTime.UtcNow;
+                message.LastSendError = "Content unavailable: it has expired or been deleted, or the Data Protection key ring isn't shared by all instances.";
+                message.Status = NotificationMessageStatus.Error;
+                await notificationMessageService.SaveNotificationMessagesAsync([message]);
+                return result;
+            }
+
+            var policy = Policy.Handle<SentNotificationException>().WaitAndRetryAsync(MaxRetryAttempts, retryAttempt => TimeSpan.FromSeconds(Math.Pow(3, retryAttempt)));
 
             var policyResult = await policy.ExecuteAndCaptureAsync(() =>
             {
                 message.LastSendAttemptDate = DateTime.UtcNow;
                 message.SendAttemptCount++;
-                return _notificationMessageSenderFactory.GetSender(message).SendNotificationAsync(message);
+                return notificationMessageAccessor.GetSender(message).SendNotificationAsync(message);
             });
 
             if (policyResult.Outcome == OutcomeType.Successful)
@@ -96,31 +113,75 @@ namespace VirtoCommerce.NotificationsModule.Data.Senders
             else
             {
                 result.ErrorMessage = "Failed to send message.";
-                message.LastSendError = policyResult.FinalException?.ToString();
+                message.LastSendError = GetSendError(policyResult.FinalException);
                 message.Status = NotificationMessageStatus.Error;
             }
 
-            await _notificationMessageService.SaveNotificationMessagesAsync(new[] { message });
+            // The rendered content was only in memory for the sender: never save or publish it.
+            message.SetContentReference();
+
+            await notificationMessageService.SaveNotificationMessagesAsync([message]);
+
+            if (result.IsSuccess)
+            {
+                await notificationMessageContentService.DeleteAsync([message.Id]);
+            }
 
             return result;
         }
 
-        private async Task<NotificationMessage> CreateMessageAsync(Notification notification)
+        protected virtual async Task<NotificationMessage> CreateMessageAsync(Notification notification)
         {
             var message = AbstractTypeFactory<NotificationMessage>.TryCreateInstance($"{notification.Kind}Message");
-            message.MaxSendAttemptCount = _maxRetryAttempts + 1;
+            message.MaxSendAttemptCount = MaxRetryAttempts + 1;
             try
             {
-                await notification.ToMessageAsync(message, _notificationTemplateRender);
+                await notification.ToMessageAsync(message, notificationTemplateRender);
             }
             catch (Exception ex)
             {
                 message.LastSendError = ex.ExpandExceptionMessage();
                 message.Status = NotificationMessageStatus.Error;
             }
-            await _notificationMessageService.SaveNotificationMessagesAsync(new[] { message });
+
+            // Move the rendered content to the protected store before the first save, so the journal row,
+            // its change events and every reader only ever see the reference marker.
+            message.Id ??= Guid.NewGuid().ToString();
+            await notificationMessageContentService.StoreAsync(message);
+
+            await notificationMessageService.SaveNotificationMessagesAsync([message]);
 
             return message;
+        }
+
+        /// <summary>
+        /// Exception type and message only, truncated, so the journal holds no stack traces or other long diagnostics.
+        /// </summary>
+        protected virtual string GetSendError(Exception exception)
+        {
+            if (exception == null)
+            {
+                return null;
+            }
+
+            // Senders wrap provider errors in SentNotificationException(ex), whose message is ex.ToString(), stack trace
+            // included. Keep only the text before the first stack frame.
+            var messageLines = exception.Message
+                .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+                .TakeWhile(line => !IsStackTraceLine(line));
+            var error = $"{exception.GetType().FullName}: {string.Join(" ", messageLines)}";
+
+            return error.Length > ModuleConstants.MessageContent.MaxSendErrorLength
+                ? error[..ModuleConstants.MessageContent.MaxSendErrorLength]
+                : error;
+        }
+
+        private static bool IsStackTraceLine(string line)
+        {
+            var trimmed = line.TrimStart();
+
+            return trimmed.StartsWith("at ", StringComparison.Ordinal) ||
+                   trimmed.StartsWith("--- End of", StringComparison.Ordinal);
         }
     }
 }

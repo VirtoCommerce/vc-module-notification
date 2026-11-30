@@ -105,7 +105,6 @@
         "TITLE": "Actividad de notificaciones",
         "EMPTY": "No hay mensajes",
         "RESEND": "Reenviar",
-        "SEARCH_IN_BODY": "Buscar en el cuerpo del mensaje",
         "COLUMNS": {
           "NOTIFICATION": "Notificación",
           "RECIPIENT": "Destinatario",
@@ -116,7 +115,6 @@
         }
       },
       "MESSAGE": {
-        "BODY": "Mensaje",
         "FIELDS": {
           "ID": "ID",
           "SENT": "Enviado",

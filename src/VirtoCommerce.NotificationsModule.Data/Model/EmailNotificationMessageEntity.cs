@@ -52,7 +52,9 @@ namespace VirtoCommerce.NotificationsModule.Data.Model
             if (message is EmailNotificationMessage emailNotificationMessage)
             {
                 emailNotificationMessage.Subject = Subject;
+                #pragma warning disable VC0016
                 emailNotificationMessage.Body = Body;
+                #pragma warning restore VC0016
                 emailNotificationMessage.From = From;
                 emailNotificationMessage.To = To;
                 emailNotificationMessage.ReplyTo = ReplyTo;
@@ -74,7 +76,9 @@ namespace VirtoCommerce.NotificationsModule.Data.Model
             if (message is EmailNotificationMessage emailNotificationMessage)
             {
                 Subject = emailNotificationMessage.Subject;
+                #pragma warning disable VC0016
                 Body = emailNotificationMessage.Body;
+                #pragma warning restore VC0016
                 From = emailNotificationMessage.From;
                 To = emailNotificationMessage.To;
                 ReplyTo = emailNotificationMessage.ReplyTo;

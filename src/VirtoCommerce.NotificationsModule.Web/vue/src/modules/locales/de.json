@@ -105,7 +105,6 @@
         "TITLE": "Benachrichtigungsaktivität",
         "EMPTY": "Keine Nachrichten",
         "RESEND": "Erneut senden",
-        "SEARCH_IN_BODY": "Im Nachrichteninhalt suchen",
         "COLUMNS": {
           "NOTIFICATION": "Benachrichtigung",
           "RECIPIENT": "Empfänger",
@@ -116,7 +115,6 @@
         }
       },
       "MESSAGE": {
-        "BODY": "Nachricht",
         "FIELDS": {
           "ID": "ID",
           "SENT": "Gesendet",

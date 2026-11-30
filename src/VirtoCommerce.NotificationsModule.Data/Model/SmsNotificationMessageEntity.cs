@@ -26,7 +26,9 @@ namespace VirtoCommerce.NotificationsModule.Data.Model
             if (message is SmsNotificationMessage smsNotificationMessage)
             {
                 smsNotificationMessage.Number = Number;
+                #pragma warning disable VC0016
                 smsNotificationMessage.Message = Message;
+                #pragma warning restore VC0016
             }
 
             return base.ToModel(message);
@@ -37,7 +39,9 @@ namespace VirtoCommerce.NotificationsModule.Data.Model
             if (message is SmsNotificationMessage smsNotificationMessage)
             {
                 Number = smsNotificationMessage.Number;
+                #pragma warning disable VC0016
                 Message = smsNotificationMessage.Message;
+                #pragma warning restore VC0016
             }
 
             return base.FromModel(message, pkMap);

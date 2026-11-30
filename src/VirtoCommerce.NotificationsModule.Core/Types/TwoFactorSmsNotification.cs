@@ -2,6 +2,7 @@ using VirtoCommerce.NotificationsModule.Core.Model;
 
 namespace VirtoCommerce.NotificationsModule.Core.Types
 {
+    [SensitiveNotification]
     public class TwoFactorSmsNotification : SmsNotification
     {
         public TwoFactorSmsNotification() : base(nameof(TwoFactorSmsNotification))
