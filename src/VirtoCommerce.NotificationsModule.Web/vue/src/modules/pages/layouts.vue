@@ -47,10 +47,10 @@
 </template>
 
 <script setup lang="ts">
-import { useAsync, useBlade, useDataTablePagination, useFunctions, useLoading, usePopup, useTableSearch, type IBladeToolbar } from "@vc-shell/framework";
+import { useAsync, useBlade, useDataTablePagination, useFunctions, useLoading, useTableSearch } from "@vc-shell/framework";
+import { useListToolbar } from "../listToolbar";
 import { VcBlade, VcColumn, VcDataTable, VcStatus } from "@vc-shell/framework/ui";
-import { computed, onMounted, ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
+import { onMounted, ref, watch } from "vue";
 import type { NotificationLayout } from "../../api_client/virtocommerce.notifications";
 import { useNotificationClients } from "../api";
 
@@ -62,9 +62,7 @@ defineBlade({
 
 const PAGE_SIZE = 20;
 
-const { t } = useI18n({ useScope: "global" });
 const { openBlade, exposeToChildren, closeChildren, activeChildParam } = useBlade();
-const { showConfirmation } = usePopup();
 const { debounce } = useFunctions();
 const clients = useNotificationClients();
 
@@ -95,34 +93,17 @@ const { loading: removeLoading, action: removeSelected } = useAsync(async () => 
   await load();
 });
 
-// an open layout with unsaved changes is asked about first; kept open, nothing is deleted
-async function remove() {
-  await closeChildren(async () => {
-    if (!(await showConfirmation(t("NOTIFICATIONS.ALERTS.DELETE_LAYOUTS", { count: selection.value.length })))) return;
-    await removeSelected();
-  });
-}
-
 const loading = useLoading(loadLoading, removeLoading);
 
-const bladeToolbar = ref<IBladeToolbar[]>([
-  { id: "refresh", title: t("NOTIFICATIONS.TOOLBAR.REFRESH"), icon: "lucide-refresh-cw", clickHandler: () => load() },
-  {
-    id: "add",
-    title: t("NOTIFICATIONS.TOOLBAR.ADD"),
-    icon: "lucide-plus",
-    permissions: ["notifications:create"],
-    clickHandler: () => open(),
-  },
-  {
-    id: "delete",
-    title: t("NOTIFICATIONS.TOOLBAR.DELETE"),
-    icon: "lucide-trash-2",
-    permissions: ["notifications:delete"],
-    disabled: computed(() => !selection.value.length),
-    clickHandler: remove,
-  },
-]);
+const bladeToolbar = useListToolbar({
+  selection,
+  load,
+  add: () => open(),
+  removeSelected,
+  closeChildren,
+  permissions: { create: "notifications:create", delete: "notifications:delete" },
+  deleteConfirmation: "NOTIFICATIONS.ALERTS.DELETE_LAYOUTS",
+});
 
 watch(searchValue, () => pagination.setPage(1));
 watch([searchValue, () => pagination.skip], debounce(load, 300));
