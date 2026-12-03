@@ -117,9 +117,11 @@ const { loading: removeLoading, action: removeSelected } = useAsync(async () => 
 async function remove() {
   // predefined templates (and their edits) come from the module: they are restored, not deleted;
   // the default-language one is what other languages fall back to, so it can't be deleted (AngularJS deleteList)
-  if (!(await showConfirmation(t("NOTIFICATIONS.ALERTS.DELETE_TEMPLATES", { count: selection.value.length })))) return;
-  await closeChildren();
-  await removeSelected();
+  // an open template with unsaved changes is asked about first; kept open, nothing is deleted
+  await closeChildren(async () => {
+    if (!(await showConfirmation(t("NOTIFICATIONS.ALERTS.DELETE_TEMPLATES", { count: selection.value.length })))) return;
+    await removeSelected();
+  });
 }
 
 const loading = useLoading(loadLoading, removeLoading);

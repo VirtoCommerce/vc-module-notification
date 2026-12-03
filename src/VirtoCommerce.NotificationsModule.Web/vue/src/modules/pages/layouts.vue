@@ -96,10 +96,12 @@ const { loading: removeLoading, action: removeSelected } = useAsync(async () => 
   await load();
 });
 
+// an open layout with unsaved changes is asked about first; kept open, nothing is deleted
 async function remove() {
-  if (!(await showConfirmation(t("NOTIFICATIONS.ALERTS.DELETE_LAYOUTS", { count: selection.value.length })))) return;
-  await closeChildren();
-  await removeSelected();
+  await closeChildren(async () => {
+    if (!(await showConfirmation(t("NOTIFICATIONS.ALERTS.DELETE_LAYOUTS", { count: selection.value.length })))) return;
+    await removeSelected();
+  });
 }
 
 const loading = useLoading(loadLoading, removeLoading);
