@@ -35,11 +35,9 @@
         :title="$t('NOTIFICATIONS.PAGES.TEMPLATES.COLUMNS.STATE')"
       >
         <template #body="{ data }">
-          <div class="tw-inline-flex">
-            <VcStatus :variant="data.isEdited ? 'warning' : data.isPredefined ? 'info' : 'success'">
-              {{ $t(data.isEdited ? "NOTIFICATIONS.TEMPLATE_STATE.EDITED" : data.isPredefined ? "NOTIFICATIONS.TEMPLATE_STATE.PREDEFINED" : "NOTIFICATIONS.TEMPLATE_STATE.CUSTOM") }}
-            </VcStatus>
-          </div>
+          <VcStatus :variant="data.isEdited ? 'warning' : data.isPredefined ? 'info' : 'success'">
+            {{ $t(data.isEdited ? "NOTIFICATIONS.TEMPLATE_STATE.EDITED" : data.isPredefined ? "NOTIFICATIONS.TEMPLATE_STATE.PREDEFINED" : "NOTIFICATIONS.TEMPLATE_STATE.CUSTOM") }}
+          </VcStatus>
         </template>
       </VcColumn>
       <VcColumn

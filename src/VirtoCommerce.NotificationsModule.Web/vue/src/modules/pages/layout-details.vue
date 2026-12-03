@@ -90,9 +90,8 @@ const { loading: resetLoading, action: reset } = useAsync(async () => {
 
 const { loading: deleteLoading, action: deleteLayout } = useAsync(async () => {
   await (await clients.layouts()).deleteNotificationLayout([item.value.id!]);
-  form.setBaseline();
   await reloadParent();
-  await closeSelf();
+  await closeSelf({ force: true });
 });
 
 const loading = useLoading(loadLoading, saveLoading, resetLoading, deleteLoading);

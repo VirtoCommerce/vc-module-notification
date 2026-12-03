@@ -30,12 +30,11 @@
         :title="$t('NOTIFICATIONS.PAGES.LAYOUTS.COLUMNS.DEFAULT')"
       >
         <template #body="{ data }">
-          <div
+          <VcStatus
             v-if="data.isDefault"
-            class="tw-inline-flex"
+            variant="success"
+            >{{ $t("NOTIFICATIONS.PAGES.LAYOUTS.DEFAULT") }}</VcStatus
           >
-            <VcStatus variant="success">{{ $t("NOTIFICATIONS.PAGES.LAYOUTS.DEFAULT") }}</VcStatus>
-          </div>
         </template>
       </VcColumn>
       <VcColumn
