@@ -84,6 +84,7 @@ namespace VirtoCommerce.NotificationsModule.Web
             serviceCollection.AddTransient<INotificationSender, NotificationSender>();
             serviceCollection.AddTransient<NotificationsExportImport>();
             serviceCollection.AddTransient<NotificationScriptObject>();
+            serviceCollection.AddOptions<EmailAttachmentOptions>().Bind(Configuration.GetSection("Notifications:Attachments"));
             serviceCollection.AddTransient<IEmailAttachmentService, EmailAttachmentService>();
 
             serviceCollection.AddTransient<RequestPasswordResetHandler>();
@@ -134,6 +135,11 @@ namespace VirtoCommerce.NotificationsModule.Web
                     }
             }
 
+            AddLiquidRenderer(serviceCollection);
+        }
+
+        private void AddLiquidRenderer(IServiceCollection serviceCollection)
+        {
             serviceCollection.AddLiquidRenderer(builder =>
             {
                 builder.AddCustomLiquidFilterType(typeof(TranslationFilter));
@@ -141,6 +147,11 @@ namespace VirtoCommerce.NotificationsModule.Web
                 builder.AddCustomLiquidFilterType(typeof(ArrayFilter));
                 builder.SetRendererLoopLimit(Configuration["Notifications:LiquidRenderOptions:LoopLimit"].TryParse(ModuleConstants.DefaultLiquidRendererLoopLimit));
                 builder.SetTemplateLanguage(Configuration["Notifications:LiquidRenderOptions:TemplateLanguage"]);
+                builder.Configure(options =>
+                {
+                    options.RenderTimeout = Configuration.GetValue("Notifications:LiquidRenderOptions:RenderTimeout", options.RenderTimeout);
+                    options.MaxOutputLength = Configuration.GetValue("Notifications:LiquidRenderOptions:MaxOutputLength", options.MaxOutputLength);
+                });
             });
         }
 
