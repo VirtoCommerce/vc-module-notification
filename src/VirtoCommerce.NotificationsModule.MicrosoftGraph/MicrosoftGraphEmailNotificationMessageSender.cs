@@ -93,11 +93,11 @@ public class MicrosoftGraphEmailNotificationMessageSender(
     {
         var from = message.From;
 
-        if (string.IsNullOrEmpty(from) ||
-            from.EqualsIgnoreCase(_emailSendingOptions.DefaultSender) ||
-            _microsoftGraphOptions.AllowedSenders?.Any(x => x.EqualsIgnoreCase(from)) == true)
+        if (!string.IsNullOrEmpty(from) &&
+            (from.EqualsIgnoreCase(_emailSendingOptions.DefaultSender) ||
+             _microsoftGraphOptions.AllowedSenders?.Any(x => x.EqualsIgnoreCase(from)) == true))
         {
-            return from ?? _emailSendingOptions.DefaultSender;
+            return from;
         }
 
         return _emailSendingOptions.DefaultSender;

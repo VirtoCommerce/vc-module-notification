@@ -109,6 +109,10 @@ public class LiquidTemplateRenderer : INotificationTemplateRenderer
         {
             throw new NotificationTemplateRenderException($"The template took longer than {_options.RenderTimeout} to render.", ex);
         }
+        catch (ScriptAbortException ex) when (cancellationToken.IsCancellationRequested)
+        {
+            throw new OperationCanceledException("The template rendering was canceled.", ex, cancellationToken);
+        }
         finally
         {
             templateContext.PopOutput();

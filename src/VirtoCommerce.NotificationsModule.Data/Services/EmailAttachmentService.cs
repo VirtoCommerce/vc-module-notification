@@ -20,7 +20,7 @@ public class EmailAttachmentService(IHttpClientFactory httpClientFactory, IOptio
     {
         ArgumentNullException.ThrowIfNull(attachment);
 
-        var maxSize = options.Value.MaxSize;
+        var maxSize = options.Value.MaxSize > 0 ? options.Value.MaxSize : long.MaxValue;
 
         if (!string.IsNullOrEmpty(attachment.Url) &&
             Uri.TryCreate(attachment.Url, UriKind.Absolute, out var uri) &&

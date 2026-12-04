@@ -3,6 +3,8 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using VirtoCommerce.NotificationsModule.Core.Exceptions;
 using Moq;
 using VirtoCommerce.NotificationsModule.Core;
 using VirtoCommerce.NotificationsModule.Core.Model;
@@ -48,6 +50,18 @@ namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
                 Mock.Of<INotificationMessageService>(),
                 _senderFactoryMock.Object,
                 Mock.Of<INotificationMessageResendService>());
+        }
+
+        [Fact]
+        public async Task RenderingTemplate_RenderLimitExceeded_ReturnsBadRequest()
+        {
+            _rendererMock
+                .Setup(x => x.RenderAsync(It.IsAny<NotificationRenderContext>()))
+                .ThrowsAsync(new NotificationTemplateRenderException("The template took longer than 00:00:30 to render."));
+
+            var result = await _controller.RenderingTemplate(new NotificationTemplateRequest { Text = "x", Data = CreateUntrustedEmailNotification() }, "default");
+
+            Assert.IsType<BadRequestObjectResult>(result);
         }
 
         [Fact]

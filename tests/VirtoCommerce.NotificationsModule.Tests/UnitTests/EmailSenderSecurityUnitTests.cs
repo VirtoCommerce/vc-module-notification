@@ -15,6 +15,7 @@ public class EmailSenderSecurityUnitTests
 
     [Theory]
     [InlineData(null, DefaultSender)]
+    [InlineData("", DefaultSender)]
     [InlineData(DefaultSender, DefaultSender)]
     [InlineData("NOREPLY@shop.example", "NOREPLY@shop.example")]
     [InlineData("sales@shop.example", "sales@shop.example")]

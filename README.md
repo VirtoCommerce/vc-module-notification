@@ -333,7 +333,7 @@ Configure the Liquid template renderer:
 }
 ```
 
-`MaxSize` is the maximum size of one e-mail attachment in bytes (20 MB by default). A message with a larger attachment fails to send.
+`MaxSize` is the maximum size of one e-mail attachment in bytes (20 MB by default; 0 turns the limit off). A message with a larger attachment fails to send. `IEmailAttachmentService.GetStreamAsync` returns a forward-only stream.
 
 Attachments are added by server-side code only. The `api/notifications/send`, `api/notifications/schedule` and `api/notifications/{type}/templates/{language}/sharepreview` endpoints ignore attachments in the request.
 

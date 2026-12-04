@@ -14,9 +14,9 @@ namespace VirtoCommerce.NotificationsModule.Data.PostgreSql.Migrations
             // content in the journal. Replace it with the redaction marker. Pending messages are left as they are:
             // they are redacted once delivered. Messages that already hold a marker or a reference are not touched.
             migrationBuilder.Sql(@"UPDATE ""NotificationMessage"" SET ""Body"" = '[REDACTED]'
-WHERE ""Body"" IS NOT NULL AND left(""Body"", 10) <> '[REDACTED]' AND ""Status"" IN ('Sent', 'Error')");
+WHERE ""Body"" IS NOT NULL AND left(""Body"", 10) <> '[REDACTED]' AND ""Status"" IN ('Sent', 'Error')");
             migrationBuilder.Sql(@"UPDATE ""NotificationMessage"" SET ""Message"" = '[REDACTED]'
-WHERE ""Message"" IS NOT NULL AND left(""Message"", 10) <> '[REDACTED]' AND ""Status"" IN ('Sent', 'Error')");
+WHERE ""Message"" IS NOT NULL AND left(""Message"", 10) <> '[REDACTED]' AND ""Status"" IN ('Sent', 'Error')");
         }
 
         /// <inheritdoc />
