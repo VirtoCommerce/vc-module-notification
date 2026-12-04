@@ -26,20 +26,20 @@ namespace VirtoCommerce.NotificationsModule.LiquidRenderer.Filters
             var translation = translationService.GetTranslationDataForLanguage(language);
             if (translation != null)
             {
-                result = (SelectToken(translation, key) ?? key).ToString();
+                result = TranslateKey(translation, key);
             }
             return result;
         }
 
-        private static JToken SelectToken(JObject translation, string key)
+        private static string TranslateKey(JObject translation, string key)
         {
             try
             {
-                return translation.SelectToken(key, _selectSettings);
+                return (translation.SelectToken(key, _selectSettings) ?? key).ToString();
             }
             catch (RegexMatchTimeoutException)
             {
-                return null;
+                return key;
             }
         }
     }

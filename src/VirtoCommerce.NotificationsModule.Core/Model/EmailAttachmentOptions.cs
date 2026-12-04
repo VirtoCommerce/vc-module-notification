@@ -5,7 +5,7 @@ namespace VirtoCommerce.NotificationsModule.Core.Model;
 /// </summary>
 public class EmailAttachmentOptions
 {
-    public const long DefaultMaxSize = 20 * 1024 * 1024;
+    public const long DefaultMaxSize = 20_971_520;
 
     /// <summary>
     /// Maximum size of one attachment in bytes. A larger attachment fails the send.

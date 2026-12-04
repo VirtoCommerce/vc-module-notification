@@ -7,6 +7,8 @@ namespace VirtoCommerce.NotificationsModule.LiquidRenderer;
 
 public class LiquidRenderOptions
 {
+    public const int DefaultMaxOutputLength = 10_485_760;
+
     public HashSet<Type> CustomFilterTypes { get; set; } = new HashSet<Type>();
 
     public int LoopLimit { get; set; } = ModuleConstants.DefaultLiquidRendererLoopLimit;
@@ -23,5 +25,5 @@ public class LiquidRenderOptions
     /// <summary>
     /// Maximum length of the rendered text in characters. 0 turns the limit off.
     /// </summary>
-    public int MaxOutputLength { get; set; } = 10 * 1024 * 1024;
+    public int MaxOutputLength { get; set; } = DefaultMaxOutputLength;
 }

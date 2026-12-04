@@ -42,15 +42,20 @@ namespace VirtoCommerce.NotificationsModule.Data.Services
             _platformMemoryCache = platformMemoryCache;
         }
 
-        public async Task<NotificationSearchResult> SearchNotificationsAsync(NotificationSearchCriteria criteria)
+        public Task<NotificationSearchResult> SearchNotificationsAsync(NotificationSearchCriteria criteria)
         {
             ArgumentNullException.ThrowIfNull(criteria);
 
             if (!NormalizeCriteria(criteria))
             {
-                return AbstractTypeFactory<NotificationSearchResult>.TryCreateInstance();
+                return Task.FromResult(AbstractTypeFactory<NotificationSearchResult>.TryCreateInstance());
             }
 
+            return SearchNotificationsInternalAsync(criteria);
+        }
+
+        private async Task<NotificationSearchResult> SearchNotificationsInternalAsync(NotificationSearchCriteria criteria)
+        {
             var cacheKey = CacheKey.With(GetType(), nameof(SearchNotificationsAsync), criteria.GetCacheKey());
             var notificationSearchResult = await _platformMemoryCache.GetOrCreateExclusiveAsync(cacheKey, async (cacheEntry) =>
             {
@@ -96,29 +101,39 @@ namespace VirtoCommerce.NotificationsModule.Data.Services
         /// </summary>
         protected virtual bool NormalizeCriteria(NotificationSearchCriteria criteria)
         {
-            if (criteria.TenantId?.Length > MaxIdentifierLength ||
-                criteria.TenantType?.Length > MaxIdentifierLength ||
-                criteria.NotificationType?.Length > MaxIdentifierLength)
+            if (IsTooLong(criteria.TenantId) || IsTooLong(criteria.TenantType) || IsTooLong(criteria.NotificationType))
             {
                 return false;
             }
 
             criteria.Take = Math.Clamp(criteria.Take, 0, MaxTake);
             criteria.Skip = Math.Max(criteria.Skip, 0);
-
-            if (criteria.Keyword?.Length > MaxKeywordLength)
-            {
-                criteria.Keyword = criteria.Keyword[..MaxKeywordLength];
-            }
-
-            if (!string.IsNullOrEmpty(criteria.Keyword) && GetKeywordWords(criteria.Keyword).Length == 0)
-            {
-                criteria.Keyword = null;
-            }
-
-            criteria.Keyword = criteria.Keyword.EmptyToNull();
+            criteria.Keyword = NormalizeKeyword(criteria.Keyword);
 
             return true;
+        }
+
+        private static bool IsTooLong(string identifier)
+        {
+            return identifier?.Length > MaxIdentifierLength;
+        }
+
+        /// <summary>
+        /// A keyword without words filters nothing, so it is the same search as no keyword.
+        /// </summary>
+        private static string NormalizeKeyword(string keyword)
+        {
+            if (string.IsNullOrEmpty(keyword))
+            {
+                return null;
+            }
+
+            if (keyword.Length > MaxKeywordLength)
+            {
+                keyword = keyword[..MaxKeywordLength];
+            }
+
+            return GetKeywordWords(keyword).Length == 0 ? null : keyword;
         }
 
         private static string[] GetKeywordWords(string keyword)

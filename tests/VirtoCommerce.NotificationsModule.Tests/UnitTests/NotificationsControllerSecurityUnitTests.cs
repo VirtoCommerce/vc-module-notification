@@ -99,7 +99,7 @@ namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
 
             await _controller.SendNotification(CreateUntrustedEmailNotification());
 
-            var email = Assert.IsAssignableFrom<EmailNotification>(sentNotification);
+            var email = Assert.IsType<EmailNotification>(sentNotification, exactMatch: false);
             Assert.Equal("me@example.com", email.To);
             Assert.True(email.Attachments.IsNullOrEmpty());
         }
@@ -116,7 +116,7 @@ namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
 
             await _controller.ScheduleSendNotification(CreateUntrustedEmailNotification());
 
-            var email = Assert.IsAssignableFrom<EmailNotification>(scheduledNotification);
+            var email = Assert.IsType<EmailNotification>(scheduledNotification, exactMatch: false);
             Assert.Equal("me@example.com", email.To);
             Assert.True(email.Attachments.IsNullOrEmpty());
         }

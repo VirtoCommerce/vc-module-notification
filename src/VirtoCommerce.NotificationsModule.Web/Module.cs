@@ -135,6 +135,11 @@ namespace VirtoCommerce.NotificationsModule.Web
                     }
             }
 
+            AddLiquidRenderer(serviceCollection);
+        }
+
+        private void AddLiquidRenderer(IServiceCollection serviceCollection)
+        {
             serviceCollection.AddLiquidRenderer(builder =>
             {
                 builder.AddCustomLiquidFilterType(typeof(TranslationFilter));
