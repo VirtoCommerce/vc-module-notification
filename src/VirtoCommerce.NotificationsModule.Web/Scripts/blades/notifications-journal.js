@@ -180,7 +180,7 @@ angular.module('virtoCommerce.notificationsModule')
 
                 var newBlade = {
                     id: 'notificationDetails',
-                    title: data.subject,
+                    title: 'notifications.blades.notification-journal-details.title',
                     subtitle: 'notifications.blades.notification-journal-details.subtitle',
                     subtitleValues: { displayName: $translate.instant(data.displayName) },
                     currentNotificationId: data.id,

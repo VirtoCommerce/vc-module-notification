@@ -83,6 +83,7 @@ Add the following configuration to your `appsettings.json`:
       "Login": "your-smtp-username",
       "Password": "your-smtp-password",
       "ForceSslTls": false,
+      "AllowInsecureConnection": false,
       "CustomHeaders": {
         "X-Custom-Header": "value"
       }
@@ -100,6 +101,7 @@ Add the following configuration to your `appsettings.json`:
 | `Login` | Yes | SMTP authentication username |
 | `Password` | Yes | SMTP authentication password |
 | `ForceSslTls` | No | Force SSL/TLS connection (false by default). Enable if server doesn't support STARTTLS |
+| `AllowInsecureConnection` | No | Allow an unencrypted connection when the server doesn't offer STARTTLS (false by default). Without it the connection must be encrypted (implicit TLS or STARTTLS), so credentials and messages are never sent in clear text. Enable only for a local development server, such as smtp4dev or MailHog |
 | `CustomHeaders` | No | Dictionary of custom email headers |
 
 **Example configurations for popular email providers:**
@@ -219,7 +221,8 @@ Microsoft Graph allows sending emails through Microsoft 365 accounts using Azure
     "MicrosoftGraph": {
       "ApplicationId": "your-application-id",
       "TenantId": "your-tenant-id",
-      "SecretValue": "your-client-secret"
+      "SecretValue": "your-client-secret",
+      "AllowedSenders": [ "sales@yourdomain.com" ]
     }
   }
 }
@@ -232,6 +235,9 @@ Microsoft Graph allows sending emails through Microsoft 365 accounts using Azure
 | `ApplicationId` | Yes | Azure AD application (client) ID |
 | `TenantId` | Yes | Azure AD directory (tenant) ID |
 | `SecretValue` | Yes | Client secret value |
+| `AllowedSenders` | No | Mailboxes, besides `DefaultSender`, that notifications may send from. The application sends as the mailbox in the message's `From`; any other address is replaced with `DefaultSender` |
+
+Also restrict the application's `Mail.Send` permission to the sender mailboxes with an Exchange Online [application access policy](https://learn.microsoft.com/en-us/graph/auth-limit-mailbox-access) (or RBAC for Applications), so the app registration itself can't send as other mailboxes in the tenant.
 
 ### SMS Configuration
 
@@ -300,11 +306,36 @@ Configure the Liquid template renderer:
   "Notifications": {
     "LiquidRenderOptions": {
       "LoopLimit": 1000,
-      "TemplateLanguage": "Liquid"
+      "TemplateLanguage": "Liquid",
+      "RenderTimeout": "00:00:30",
+      "MaxOutputLength": 10485760
     }
   }
 }
 ```
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `LoopLimit` | 2000 | Maximum number of iterations of a loop |
+| `TemplateLanguage` | `Liquid` | Language of templates and layouts |
+| `RenderTimeout` | `00:00:30` | Maximum time to render one template; `00:00:00` turns the limit off |
+| `MaxOutputLength` | 10485760 | Maximum length of a rendered template in characters; 0 turns the limit off |
+
+#### Attachment Options
+
+```json
+{
+  "Notifications": {
+    "Attachments": {
+      "MaxSize": 20971520
+    }
+  }
+}
+```
+
+`MaxSize` is the maximum size of one e-mail attachment in bytes (20 MB by default). A message with a larger attachment fails to send.
+
+Attachments are added by server-side code only. The `api/notifications/send`, `api/notifications/schedule` and `api/notifications/{type}/templates/{language}/sharepreview` endpoints ignore attachments in the request.
 
 #### Message Content Isolation
 
@@ -384,72 +415,19 @@ After the update, all new messages follow these rules; there is no setting to go
 * The journal returns the marker in `Body` and `Message`. Both properties are marked `[Obsolete]` (`VC0016`). Senders still receive the real content during delivery.
 * `NotificationMessageSearchCriteria.SearchInBody` is ignored and marked `[Obsolete]` (`VC0016`).
 * Resend works while the content is still kept. After that, `POST api/notifications/scheduleresend` returns `409 Conflict`: trigger the original action again, for example request a new password reset.
-* Messages created before the upgrade keep their content in the journal until you run the redaction script below.
+* Messages delivered (or failed) before the upgrade are redacted by the `RedactDeliveredJournalContent` migration: their content is replaced with `[REDACTED]` and they can't be resent. Messages still pending at the upgrade are delivered from their journal content and redacted after the send attempt.
 * `NotificationSender` takes an `INotificationMessageContentService` constructor argument. Classes derived from it need to pass it on.
 * `SendResetPasswordNotificationJob` and `RequestPasswordResetHandler.TryToSendNotificationsAsync` are marked `[Obsolete]` (`VC0016`). They only drain reset-password jobs queued by earlier versions and will be removed in the next release.
 * `LastSendError` holds the exception type and message, up to 2,000 characters, without the stack trace.
 
-**Redacting messages created before the upgrade (recommended)**
+**Security hardening**
 
-The upgrade doesn't touch existing journal entries: messages created before it keep their rendered content (reset links, codes) in `Body` and `Message` until you redact them. Run the script for your database once the messages pending at the upgrade have been delivered. It replaces that content with `[REDACTED]` and leaves new messages (`[REDACTED] content-ref:...`) as they are. It works in batches of 10,000 rows, so it can run on a live database; a redacted message can't be resent.
-
-SQL Server:
-
-```sql
-DECLARE @BatchSize int = 10000;
-
-WHILE 1 = 1
-BEGIN
-    UPDATE TOP (@BatchSize) [NotificationMessage] SET [Body] = '[REDACTED]'
-    WHERE [Body] IS NOT NULL AND LEFT([Body], 10) <> '[REDACTED]';
-    IF @@ROWCOUNT = 0 BREAK;
-END
-
-WHILE 1 = 1
-BEGIN
-    UPDATE TOP (@BatchSize) [NotificationMessage] SET [Message] = '[REDACTED]'
-    WHERE [Message] IS NOT NULL AND LEFT([Message], 10) <> '[REDACTED]';
-    IF @@ROWCOUNT = 0 BREAK;
-END
-```
-
-PostgreSQL (run outside an explicit transaction, so each batch is committed):
-
-```sql
-DO $$
-DECLARE updated integer;
-BEGIN
-    LOOP
-        UPDATE "NotificationMessage" SET "Body" = '[REDACTED]'
-        WHERE "Id" IN (SELECT "Id" FROM "NotificationMessage"
-                       WHERE "Body" IS NOT NULL AND left("Body", 10) <> '[REDACTED]' LIMIT 10000);
-        GET DIAGNOSTICS updated = ROW_COUNT;
-        EXIT WHEN updated = 0;
-        COMMIT;
-    END LOOP;
-
-    LOOP
-        UPDATE "NotificationMessage" SET "Message" = '[REDACTED]'
-        WHERE "Id" IN (SELECT "Id" FROM "NotificationMessage"
-                       WHERE "Message" IS NOT NULL AND left("Message", 10) <> '[REDACTED]' LIMIT 10000);
-        GET DIAGNOSTICS updated = ROW_COUNT;
-        EXIT WHEN updated = 0;
-        COMMIT;
-    END LOOP;
-END $$;
-```
-
-MySQL (repeat each statement until it reports 0 affected rows):
-
-```sql
-UPDATE `NotificationMessage` SET `Body` = '[REDACTED]'
-WHERE `Body` IS NOT NULL AND LEFT(`Body`, 10) <> '[REDACTED]' LIMIT 10000;
-
-UPDATE `NotificationMessage` SET `Message` = '[REDACTED]'
-WHERE `Message` IS NOT NULL AND LEFT(`Message`, 10) <> '[REDACTED]' LIMIT 10000;
-```
-
-Until you run it, a message created before the upgrade is still delivered from its journal content; after a send attempt only the marker is saved.
+* Sending a test e-mail (`api/notifications/{type}/templates/{language}/sharepreview`) requires `notifications:update`, like the other send endpoints. The test e-mail goes from the default sender to the address entered in the dialog only: sender, reply-to, CC, BCC and attachments of the request are ignored.
+* Creating a layout (`POST api/notification-layouts`) only adds a new layout: an `id` in the request is ignored, a name that already exists (including predefined layouts) returns `409 Conflict`, and making the new layout the default requires `notifications:update`.
+* Rendered content is moved to the protected store also when a message is saved directly through `INotificationMessageService`.
+* SMTP requires an encrypted connection unless `AllowInsecureConnection` is set; Microsoft Graph sends only from `DefaultSender` or `AllowedSenders`.
+* Template previews in the back office are shown in sandboxed frames; layouts are edited in a source editor without an HTML preview, SMS templates in a plain text field.
+* `POST api/notifications` returns at most 1,000 notifications per page.
 
 #### Database Provider Configuration
 

@@ -348,7 +348,7 @@ const bladeToolbar = ref<IBladeToolbar[]>([
     id: "sendTest",
     title: t("NOTIFICATIONS.PAGES.TEMPLATE.SEND_TEST"),
     icon: "lucide-send",
-    permissions: ["notifications:templates:read"],
+    permissions: ["notifications:update"],
     isVisible: email,
     disabled: computed(() => !!sampleError.value || !item.value.body),
     clickHandler: async () => {

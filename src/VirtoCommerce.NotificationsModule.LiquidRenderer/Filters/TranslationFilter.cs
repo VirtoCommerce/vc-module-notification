@@ -1,3 +1,6 @@
+using System;
+using System.Text.RegularExpressions;
+using Newtonsoft.Json.Linq;
 using Scriban;
 using Scriban.Syntax;
 using VirtoCommerce.Platform.Core.Localizations;
@@ -6,6 +9,9 @@ namespace VirtoCommerce.NotificationsModule.LiquidRenderer.Filters
 {
     public static class TranslationFilter
     {
+        // The key comes from the template and is a JSONPath: a regular expression in it must not run unbounded.
+        private static readonly JsonSelectSettings _selectSettings = new() { RegexMatchTimeout = TimeSpan.FromMilliseconds(100) };
+
         public static string Translate(TemplateContext context, string key, string language = null)
         {
             var result = key;
@@ -20,9 +26,21 @@ namespace VirtoCommerce.NotificationsModule.LiquidRenderer.Filters
             var translation = translationService.GetTranslationDataForLanguage(language);
             if (translation != null)
             {
-                result = (translation.SelectToken(key) ?? key).ToString();                
+                result = (SelectToken(translation, key) ?? key).ToString();
             }
             return result;
+        }
+
+        private static JToken SelectToken(JObject translation, string key)
+        {
+            try
+            {
+                return translation.SelectToken(key, _selectSettings);
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                return null;
+            }
         }
     }
 }

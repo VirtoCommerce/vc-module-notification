@@ -1,11 +1,13 @@
 using System;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
 using Scriban;
 using Scriban.Parsing;
 using Scriban.Runtime;
+using Scriban.Syntax;
 using VirtoCommerce.NotificationsModule.Core.Exceptions;
 using VirtoCommerce.NotificationsModule.Core.Model;
 using VirtoCommerce.NotificationsModule.Core.Model.Search;
@@ -76,9 +78,58 @@ public class LiquidTemplateRenderer : INotificationTemplateRenderer
             throw new NotificationTemplateParseException(template.Messages.Select(x => x.ToString()));
         }
 
-        var result = await template.RenderAsync(templateContext);
+        return await RenderWithLimitsAsync(template, templateContext, renderContext.CancellationToken);
+    }
 
-        return result;
+    /// <summary>
+    /// Renders with the configured time and output limits, so a template can't hold a thread or fill the memory.
+    /// </summary>
+    protected virtual async Task<string> RenderWithLimitsAsync(Template template, TemplateContext templateContext, CancellationToken cancellationToken)
+    {
+        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (_options.RenderTimeout > TimeSpan.Zero)
+        {
+            timeoutSource.CancelAfter(_options.RenderTimeout);
+        }
+
+        var output = new LimitedStringBuilderOutput(_options.MaxOutputLength);
+        templateContext.PushOutput(output);
+        templateContext.CancellationToken = timeoutSource.Token;
+
+        try
+        {
+            await template.RenderAsync(templateContext);
+        }
+        catch (Exception ex) when (FindException<OutputLimitExceededException>(ex) != null)
+        {
+            throw new NotificationTemplateRenderException($"The rendered template is longer than {_options.MaxOutputLength} characters.", ex);
+        }
+        catch (Exception ex) when (timeoutSource.IsCancellationRequested && !cancellationToken.IsCancellationRequested &&
+                                   (ex is ScriptAbortException || FindException<OperationCanceledException>(ex) != null))
+        {
+            throw new NotificationTemplateRenderException($"The template took longer than {_options.RenderTimeout} to render.", ex);
+        }
+        finally
+        {
+            templateContext.PopOutput();
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return output.ToString();
+    }
+
+    private static T FindException<T>(Exception exception) where T : Exception
+    {
+        for (var current = exception; current != null; current = current.InnerException)
+        {
+            if (current is T result)
+            {
+                return result;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

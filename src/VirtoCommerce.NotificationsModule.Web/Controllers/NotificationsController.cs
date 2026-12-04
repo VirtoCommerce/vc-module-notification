@@ -126,6 +126,7 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
                 Model = request.Data,
                 Language = template.LanguageCode,
                 LayoutId = request.NotificationLayoutId,
+                CancellationToken = HttpContext?.RequestAborted ?? default,
             };
 
             try
@@ -140,6 +141,11 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
                 // so a parse failure is invalid input — not a server fault.
                 return BadRequest(new { message = ex.Message, errors = ex.Errors });
             }
+            catch (NotificationTemplateRenderException ex)
+            {
+                // The template exceeds the render time or output size limit.
+                return BadRequest(new { message = ex.Message, errors = new[] { ex.Message } });
+            }
         }
 
 
@@ -151,7 +157,7 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
         /// <returns></returns>
         [HttpPost]
         [Route("api/notifications/{type}/templates/{language}/sharepreview")]
-        [Authorize(ModuleConstants.Security.Permissions.ReadTemplates)]
+        [Authorize(ModuleConstants.Security.Permissions.Update)]
         public async Task<ActionResult<NotificationSendResult>> SharePreview([FromBody] NotificationTemplateRequest request, string language)
         {
             if (request?.Data is null)
@@ -160,6 +166,8 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
             }
 
             var notification = request.Data;
+            RemoveUntrustedSharePreviewFields(notification);
+
             var message = AbstractTypeFactory<NotificationMessage>.TryCreateInstance($"{notification.Kind}Message");
 
             await notification.ToMessageAsync(message, _notificationTemplateRender);
@@ -200,6 +208,8 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
         [Authorize(ModuleConstants.Security.Permissions.Update)]
         public async Task<ActionResult<NotificationSendResult>> SendNotification([FromBody] Notification notificationRequest)
         {
+            RemoveRequestAttachments(notificationRequest);
+
             var notification = await _notificationSearchService.GetNotificationAsync(notificationRequest.Type, notificationRequest.TenantIdentity);
             var result = await _notificationSender.SendNotificationAsync(notification.PopulateFromOther(notificationRequest));
 
@@ -214,6 +224,8 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
         [Authorize(ModuleConstants.Security.Permissions.Update)]
         public async Task<ActionResult> ScheduleSendNotification([FromBody] Notification notificationRequest)
         {
+            RemoveRequestAttachments(notificationRequest);
+
             var notification = await _notificationSearchService.GetNotificationAsync(notificationRequest.Type, notificationRequest.TenantIdentity);
             await _notificationSender.ScheduleSendNotificationAsync(notification.PopulateFromOther(notificationRequest));
 
@@ -316,6 +328,34 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
             var message = errors.Count > 0 ? string.Join("; ", errors) : "The request body is missing or invalid.";
 
             return BadRequest(new { message, errors });
+        }
+
+        /// <summary>
+        /// The test e-mail goes only to the recipient chosen in the dialog, from the configured default sender:
+        /// sender, reply-to, copies and attachments of the request are not used.
+        /// </summary>
+        protected virtual void RemoveUntrustedSharePreviewFields(Notification notification)
+        {
+            if (notification is EmailNotification emailNotification)
+            {
+                emailNotification.From = null;
+                emailNotification.ReplyTo = null;
+                emailNotification.CC = null;
+                emailNotification.BCC = null;
+            }
+
+            RemoveRequestAttachments(notification);
+        }
+
+        /// <summary>
+        /// Attachments are added by server-side code only: a URL or path that comes with an API request is never downloaded or opened.
+        /// </summary>
+        protected virtual void RemoveRequestAttachments(Notification notification)
+        {
+            if (notification is EmailNotification emailNotification)
+            {
+                emailNotification.Attachments = new List<EmailAttachment>();
+            }
         }
 
         private void PopulateNotification(NotificationRequest request, Notification notification)
