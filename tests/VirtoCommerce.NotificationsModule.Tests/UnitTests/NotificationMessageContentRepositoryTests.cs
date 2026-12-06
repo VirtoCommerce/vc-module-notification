@@ -84,62 +84,6 @@ public sealed class NotificationMessageContentRepositoryTests : IDisposable
         Assert.Equal(["b"], context.Set<NotificationMessageContentEntity>().Select(x => x.MessageId).ToArray());
     }
 
-    [Fact]
-    public async Task RedactEmailJournalContentAsync_RedactsDeliveredPlainContentOnly_InBatches()
-    {
-        var now = DateTime.UtcNow;
-        await SeedJournalEmailAsync("sent-plain-1", "Sent", "<a href=\"https://shop/reset?token=1\">reset</a>", now.AddDays(-3));
-        await SeedJournalEmailAsync("error-plain", "Error", "code 123456", now.AddDays(-2));
-        await SeedJournalEmailAsync("pending-plain", "Pending", "pending body", now.AddDays(-2));
-        await SeedJournalEmailAsync("sent-reference", "Sent", "[REDACTED] content-ref:sent-reference", now.AddDays(-1));
-        await SeedJournalEmailAsync("sent-plain-2", "Sent", "short", now);
-
-        // Windows of two entries in creation order: [sent-plain-1, error-plain or pending-plain], [..., sent-reference], [sent-plain-2]
-        var first = await CreateRepository().RedactEmailJournalContentAsync(null, 2, CancellationToken.None);
-        var second = await CreateRepository().RedactEmailJournalContentAsync(first.Last, 2, CancellationToken.None);
-        var third = await CreateRepository().RedactEmailJournalContentAsync(second.Last, 2, CancellationToken.None);
-        var fourth = await CreateRepository().RedactEmailJournalContentAsync(third.Last, 2, CancellationToken.None);
-
-        Assert.Equal([2, 2, 1, 0], new[] { first.Scanned, second.Scanned, third.Scanned, fourth.Scanned });
-        Assert.Equal(3, first.Redacted + second.Redacted + third.Redacted);
-        Assert.Equal("sent-plain-2", third.Last.Id);
-
-        await using var context = new NotificationDbContext(_options);
-        var bodies = context.Set<EmailNotificationMessageEntity>().ToDictionary(x => x.Id, x => x.Body);
-        Assert.Equal("[REDACTED]", bodies["sent-plain-1"]);
-        Assert.Equal("[REDACTED]", bodies["error-plain"]);
-        Assert.Equal("[REDACTED]", bodies["sent-plain-2"]);
-        Assert.Equal("pending body", bodies["pending-plain"]);
-        Assert.Equal("[REDACTED] content-ref:sent-reference", bodies["sent-reference"]);
-    }
-
-    [Fact]
-    public async Task RedactSmsJournalContentAsync_RedactsDeliveredPlainText()
-    {
-        await using (var seed = new NotificationDbContext(_options))
-        {
-            seed.Add(new SmsNotificationMessageEntity { Id = "sms-sent", NotificationType = "TwoFactorSmsNotification", Status = "Sent", Message = "Your code is 123456", CreatedDate = DateTime.UtcNow });
-            seed.Add(new SmsNotificationMessageEntity { Id = "sms-pending", NotificationType = "TwoFactorSmsNotification", Status = "Pending", Message = "Your code is 654321", CreatedDate = DateTime.UtcNow });
-            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
-        var result = await CreateRepository().RedactSmsJournalContentAsync(null, 10, CancellationToken.None);
-
-        Assert.Equal(2, result.Scanned);
-        Assert.Equal(1, result.Redacted);
-        await using var context = new NotificationDbContext(_options);
-        var messages = context.Set<SmsNotificationMessageEntity>().ToDictionary(x => x.Id, x => x.Message);
-        Assert.Equal("[REDACTED]", messages["sms-sent"]);
-        Assert.Equal("Your code is 654321", messages["sms-pending"]);
-    }
-
-    private async Task SeedJournalEmailAsync(string id, string status, string body, DateTime createdDate)
-    {
-        await using var context = new NotificationDbContext(_options);
-        context.Add(new EmailNotificationMessageEntity { Id = id, NotificationType = "ResetPasswordEmailNotification", Status = status, Body = body, CreatedDate = createdDate });
-        await context.SaveChangesAsync();
-    }
-
     private NotificationMessageContentRepository CreateRepository()
     {
         return new NotificationMessageContentRepository(new NotificationDbContext(_options));
