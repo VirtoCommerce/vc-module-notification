@@ -122,6 +122,42 @@ namespace VirtoCommerce.NotificationsModule.Core
                     DefaultValue = "0 * * * *",
                 };
 
+                /// <summary>
+                /// Set by the redaction job once no journal entry written before content isolation holds content any more.
+                /// </summary>
+                public static SettingDescriptor JournalRedacted { get; } = new()
+                {
+                    Name = "Notifications.Content.JournalRedacted",
+                    GroupName = "Notifications|Content",
+                    ValueType = SettingValueType.Boolean,
+                    DefaultValue = false,
+                    IsHidden = true,
+                };
+
+                /// <summary>
+                /// Position (creation date and id) up to which the redaction job has processed e-mail journal entries.
+                /// </summary>
+                public static SettingDescriptor JournalRedactionEmailCursor { get; } = new()
+                {
+                    Name = "Notifications.Content.JournalRedactionEmailCursor",
+                    GroupName = "Notifications|Content",
+                    ValueType = SettingValueType.ShortText,
+                    DefaultValue = string.Empty,
+                    IsHidden = true,
+                };
+
+                /// <summary>
+                /// Position (creation date and id) up to which the redaction job has processed SMS journal entries.
+                /// </summary>
+                public static SettingDescriptor JournalRedactionSmsCursor { get; } = new()
+                {
+                    Name = "Notifications.Content.JournalRedactionSmsCursor",
+                    GroupName = "Notifications|Content",
+                    ValueType = SettingValueType.ShortText,
+                    DefaultValue = string.Empty,
+                    IsHidden = true,
+                };
+
                 public static IEnumerable<SettingDescriptor> ContentSettings
                 {
                     get
@@ -131,6 +167,9 @@ namespace VirtoCommerce.NotificationsModule.Core
                         yield return SensitiveTypes;
                         yield return PurgeEnabled;
                         yield return PurgeCron;
+                        yield return JournalRedacted;
+                        yield return JournalRedactionEmailCursor;
+                        yield return JournalRedactionSmsCursor;
                     }
                 }
             }

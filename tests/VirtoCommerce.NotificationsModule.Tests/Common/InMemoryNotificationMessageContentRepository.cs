@@ -42,6 +42,16 @@ public class InMemoryNotificationMessageContentRepository : INotificationMessage
     /// </summary>
     public Dictionary<string, DateTime> JournalEntries { get; } = new();
 
+    public Task<JournalRedactionBatch> RedactEmailJournalContentAsync(JournalRedactionPosition after, int batchSize, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(new JournalRedactionBatch(0, 0, after));
+    }
+
+    public Task<JournalRedactionBatch> RedactSmsJournalContentAsync(JournalRedactionPosition after, int batchSize, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(new JournalRedactionBatch(0, 0, after));
+    }
+
     public Task<int> DeleteJournalEntriesAsync(DateTime createdBefore, int batchSize, CancellationToken cancellationToken)
     {
         var ids = JournalEntries.Where(x => x.Value < createdBefore).Take(batchSize).Select(x => x.Key).ToList();

@@ -174,6 +174,10 @@ namespace VirtoCommerce.NotificationsModule.Web
             serviceCollection.AddRecurringJob<PurgeNotificationContentJob, PurgeNotificationContentPayload>(schedule => schedule
                 .WithId("Notifications.PurgeContent")
                 .FromSettings(ModuleConstants.Settings.Content.PurgeEnabled, ModuleConstants.Settings.Content.PurgeCron));
+            // Redacts journal entries written before content isolation; runs on the content purge schedule, never at startup.
+            serviceCollection.AddRecurringJob<RedactJournalContentJob, RedactJournalContentPayload>(schedule => schedule
+                .WithId("Notifications.RedactJournalContent")
+                .FromSettings(ModuleConstants.Settings.Content.PurgeEnabled, ModuleConstants.Settings.Content.PurgeCron));
             serviceCollection.AddRecurringJob<PurgeNotificationJournalJob, PurgeNotificationJournalPayload>(schedule => schedule
                 .WithId("Notifications.PurgeJournal")
                 .FromSettings(ModuleConstants.Settings.Journal.RetentionEnabled, ModuleConstants.Settings.Journal.PurgeCron));
