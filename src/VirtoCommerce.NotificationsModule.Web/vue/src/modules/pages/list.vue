@@ -50,11 +50,9 @@
         always-visible
       >
         <template #body="{ data }">
-          <div class="tw-inline-flex">
-            <VcStatus :variant="data.isActive ? 'success' : 'danger'">
-              {{ $t(data.isActive ? "NOTIFICATIONS.STATUS.ACTIVE" : "NOTIFICATIONS.STATUS.INACTIVE") }}
-            </VcStatus>
-          </div>
+          <VcStatus :variant="data.isActive ? 'success' : 'danger'">
+            {{ $t(data.isActive ? "NOTIFICATIONS.STATUS.ACTIVE" : "NOTIFICATIONS.STATUS.INACTIVE") }}
+          </VcStatus>
         </template>
       </VcColumn>
     </VcDataTable>
@@ -68,8 +66,8 @@ import {
   useDataTablePagination,
   useFunctions,
   useTableSearch,
-  type GlobalFilterConfig,
   type IBladeToolbar,
+  type SearchBarField,
 } from "@vc-shell/framework";
 import { VcBlade, VcColumn, VcDataTable, VcIcon, VcStatus } from "@vc-shell/framework/ui";
 import { computed, onMounted, ref, watch } from "vue";
@@ -98,24 +96,20 @@ const pagination = useDataTablePagination({ stateKey: "NOTIFICATIONS_LIST", page
 // e-mail or SMS (the API takes a list of kinds), and "active only" (the API can only narrow to active ones)
 const kinds = ref<string[]>([]);
 const activeOnly = ref(false);
-// the search bar takes toggle fields, which vc-shell 2.13 does not yet type in GlobalFilterConfig
-const globalFilters = computed(
-  () =>
-    [
-      {
-        id: "kinds",
-        label: t("NOTIFICATIONS.PAGES.LIST.COLUMNS.KIND"),
-        filter: {
-          multiple: true,
-          options: [
-            { value: "EmailNotification", label: t("NOTIFICATIONS.KIND.EMAIL") },
-            { value: "SmsNotification", label: t("NOTIFICATIONS.KIND.SMS") },
-          ],
-        },
-      },
-      { id: "isActive", label: t("NOTIFICATIONS.PAGES.LIST.ACTIVE_ONLY"), filter: { toggle: true } },
-    ] as unknown as GlobalFilterConfig[],
-);
+const globalFilters = computed<SearchBarField[]>(() => [
+  {
+    id: "kinds",
+    label: t("NOTIFICATIONS.PAGES.LIST.COLUMNS.KIND"),
+    filter: {
+      multiple: true,
+      options: [
+        { value: "EmailNotification", label: t("NOTIFICATIONS.KIND.EMAIL") },
+        { value: "SmsNotification", label: t("NOTIFICATIONS.KIND.SMS") },
+      ],
+    },
+  },
+  { id: "isActive", label: t("NOTIFICATIONS.PAGES.LIST.ACTIVE_ONLY"), filter: { toggle: true } },
+]);
 
 function onFilter(event: { filters: Record<string, unknown> }) {
   kinds.value = ([] as string[]).concat((event.filters.kinds as string | string[] | undefined) ?? []);
