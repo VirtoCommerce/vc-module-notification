@@ -35,11 +35,9 @@
         :title="$t('NOTIFICATIONS.PAGES.TEMPLATES.COLUMNS.STATE')"
       >
         <template #body="{ data }">
-          <div class="tw-inline-flex">
-            <VcStatus :variant="data.isEdited ? 'warning' : data.isPredefined ? 'info' : 'success'">
-              {{ $t(data.isEdited ? "NOTIFICATIONS.TEMPLATE_STATE.EDITED" : data.isPredefined ? "NOTIFICATIONS.TEMPLATE_STATE.PREDEFINED" : "NOTIFICATIONS.TEMPLATE_STATE.CUSTOM") }}
-            </VcStatus>
-          </div>
+          <VcStatus :variant="data.isEdited ? 'warning' : data.isPredefined ? 'info' : 'success'">
+            {{ $t(data.isEdited ? "NOTIFICATIONS.TEMPLATE_STATE.EDITED" : data.isPredefined ? "NOTIFICATIONS.TEMPLATE_STATE.PREDEFINED" : "NOTIFICATIONS.TEMPLATE_STATE.CUSTOM") }}
+          </VcStatus>
         </template>
       </VcColumn>
       <VcColumn
@@ -52,10 +50,10 @@
 </template>
 
 <script setup lang="ts">
-import { useAsync, useBlade, useLoading, usePopup, type IBladeToolbar } from "@vc-shell/framework";
+import { useAsync, useBlade, useLoading } from "@vc-shell/framework";
+import { useListToolbar } from "../listToolbar";
 import { VcBlade, VcColumn, VcDataTable, VcStatus } from "@vc-shell/framework/ui";
 import { computed, onMounted, ref } from "vue";
-import { useI18n } from "vue-i18n";
 import {
   displayName,
   effectiveTemplates,
@@ -75,9 +73,7 @@ defineBlade({
 
 type Row = TemplateEntity & { key: string };
 
-const { t } = useI18n({ useScope: "global" });
 const { param, options, openBlade, callParent, exposeToChildren, closeChildren } = useBlade<{ tenantId?: string; tenantType?: string }>();
-const { showConfirmation } = usePopup();
 const clients = useNotificationClients();
 
 const entity = ref<NotificationEntity>({});
@@ -114,34 +110,19 @@ const { loading: removeLoading, action: removeSelected } = useAsync(async () => 
   await reloadAll();
 });
 
-async function remove() {
-  // predefined templates (and their edits) come from the module: they are restored, not deleted;
-  // the default-language one is what other languages fall back to, so it can't be deleted (AngularJS deleteList)
-  if (!(await showConfirmation(t("NOTIFICATIONS.ALERTS.DELETE_TEMPLATES", { count: selection.value.length })))) return;
-  await closeChildren();
-  await removeSelected();
-}
-
 const loading = useLoading(loadLoading, removeLoading);
 
-const bladeToolbar = ref<IBladeToolbar[]>([
-  { id: "refresh", title: t("NOTIFICATIONS.TOOLBAR.REFRESH"), icon: "lucide-refresh-cw", clickHandler: () => load() },
-  {
-    id: "add",
-    title: t("NOTIFICATIONS.TOOLBAR.ADD"),
-    icon: "lucide-plus",
-    permissions: ["notifications:template:create"],
-    clickHandler: () => open(),
-  },
-  {
-    id: "delete",
-    title: t("NOTIFICATIONS.TOOLBAR.DELETE"),
-    icon: "lucide-trash-2",
-    permissions: ["notifications:template:delete"],
-    disabled: computed(() => !selection.value.length),
-    clickHandler: remove,
-  },
-]);
+// predefined templates (and their edits) come from the module: they are restored, not deleted;
+// the default-language one is what other languages fall back to, so it can't be deleted (AngularJS deleteList)
+const bladeToolbar = useListToolbar({
+  selection,
+  load,
+  add: () => open(),
+  removeSelected,
+  closeChildren,
+  permissions: { create: "notifications:template:create", delete: "notifications:template:delete" },
+  deleteConfirmation: "NOTIFICATIONS.ALERTS.DELETE_TEMPLATES",
+});
 
 onMounted(load);
 
