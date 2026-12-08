@@ -116,7 +116,8 @@
 
                         <div id="nt-pane-preview" class="nt-pane __preview notification-preview" role="tabpanel" aria-labelledby="nt-tab-preview" ng-show="paneVisible('preview')">
                             <div class="nt-preview-wrap" ng-if="!blade.previewError">
-                                <iframe class="nt-preview-frame" srcdoc="{{blade.previewHtml}}" frameborder="0" scrolling="auto"
+                                <!-- sandboxed: the rendered e-mail runs no scripts and gets no access to the back office -->
+                                <iframe class="nt-preview-frame" sandbox="" srcdoc="{{blade.previewHtml}}" frameborder="0" scrolling="auto"
                                         title="{{'platform.commands.preview' | translate}}"></iframe>
                             </div>
                             <div class="nt-preview-error" ng-if="blade.previewError">
@@ -137,8 +138,9 @@
                         <div class="form-group">
                             <label class="form-label" style="margin:0">{{'notifications.blades.notifications-edit-template.labels.template' | translate}}</label>
                             <div class="form-group" style="margin:0">
-                                <input id="fileUploader" type="file" multiple style="display: none;" uploader="fileUploader" nv-file-select />
-                                <textarea ng-disabled="blade.currentEntity.isReadonly" vc-uk-htmleditor ng-model="blade.currentEntity.message" file-uploader="fileUploader"></textarea>
+                                <div class="form-input">
+                                    <textarea class="form-control" rows="8" ng-disabled="blade.currentEntity.isReadonly" ng-model="blade.currentEntity.message"></textarea>
+                                </div>
                             </div>
                         </div>
                     </div>

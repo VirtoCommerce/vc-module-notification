@@ -32,7 +32,7 @@ public class MicrosoftGraphEmailNotificationMessageSender(
         var emailNotificationMessage = message as EmailNotificationMessage
             ?? throw new ArgumentException($"The message is not {nameof(EmailNotificationMessage)} type");
 
-        emailNotificationMessage.From ??= _emailSendingOptions.DefaultSender;
+        emailNotificationMessage.From = GetSenderMailbox(emailNotificationMessage);
 
         try
         {
@@ -83,6 +83,24 @@ public class MicrosoftGraphEmailNotificationMessageSender(
         {
             throw new SentNotificationException(ex);
         }
+    }
+
+    /// <summary>
+    /// The app sends as the mailbox named in From, so only the default sender and the configured allowed senders are used:
+    /// any other address falls back to the default sender.
+    /// </summary>
+    protected virtual string GetSenderMailbox(EmailNotificationMessage message)
+    {
+        var from = message.From;
+
+        if (!string.IsNullOrEmpty(from) &&
+            (from.EqualsIgnoreCase(_emailSendingOptions.DefaultSender) ||
+             _microsoftGraphOptions.AllowedSenders?.Any(x => x.EqualsIgnoreCase(from)) == true))
+        {
+            return from;
+        }
+
+        return _emailSendingOptions.DefaultSender;
     }
 
     private static Recipient NewRecipient(string emailAddress) => new()

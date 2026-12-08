@@ -1,12 +1,11 @@
 angular.module('virtoCommerce.notificationsModule')
     .controller('virtoCommerce.notificationsModule.notificationLayoutController',
-        ['$scope', '$timeout', 'virtoCommerce.notificationsModule.notificationLayoutsApi', 'platformWebApp.bladeNavigationService', 'FileUploader',
-            function ($scope, $timeout, layouts, bladeNavigationService, FileUploader) {
+        ['$scope', '$timeout', 'virtoCommerce.notificationsModule.notificationLayoutsApi', 'platformWebApp.bladeNavigationService',
+            function ($scope, $timeout, layouts, bladeNavigationService) {
                 var blade = $scope.blade;
                 blade.headIcon = 'fa fa-envelope';
                 blade.updatePermission = 'notifications:update';
 
-                // since the vc-uk-htmleditor directive doesn't fully track changes in the data source
                 // force redraw editor directive on the blade after modifiying currentEntity
                 function reloadEditor() {
                     $scope.editorReloaded = true;
@@ -41,6 +40,7 @@ angular.module('virtoCommerce.notificationsModule')
                     blade.originalEntity = data;
 
                     if (!blade.isNew) {
+                        // a stored name is shown as plain text (AdminAngularJs translates only translation keys)
                         blade.title = blade.currentEntity.name;
                     }
 
@@ -50,6 +50,16 @@ angular.module('virtoCommerce.notificationsModule')
                     $timeout(reloadEditor, 0);
 
                 }
+
+                // HTML/Liquid source editor; the layout is previewed only in the sandboxed template preview
+                $scope.layoutEditorOptions = {
+                    lineNumbers: true,
+                    lineWrapping: true,
+                    mode: 'liquid-html',
+                    foldGutter: true,
+                    gutters: ['CodeMirror-linenumbers', 'CodeMirror-foldgutter'],
+                    extraKeys: { 'Ctrl-Q': function (cm) { cm.foldCode(cm.getCursor()); } }
+                };
 
                 $scope.setForm = function (form) {
                     $scope.formScope = form;
@@ -82,25 +92,6 @@ angular.module('virtoCommerce.notificationsModule')
                             });
                     }
                 };
-
-                $scope.fileUploader = new FileUploader({
-                    url: 'api/assets?folderUrl=cms-content/layouts/assets',
-                    headers: { Accept: 'application/json' },
-                    autoUpload: true,
-                    removeAfterUpload: true,
-                    onBeforeUploadItem: function (fileItem) {
-                        blade.isLoading = true;
-                    },
-                    onSuccessItem: function (fileItem, response, status, headers) {
-                        $scope.$broadcast('filesUploaded', { items: response });
-                    },
-                    onErrorItem: function (fileItem, response, status, headers) {
-                        bladeNavigationService.setError(`${fileItem._file.name} failed: ${(response.message ? response.message : status)}`, blade);
-                    },
-                    onCompleteAll: function () {
-                        blade.isLoading = false;
-                    }
-                });
 
                 blade.toolbarCommands = [
                     {

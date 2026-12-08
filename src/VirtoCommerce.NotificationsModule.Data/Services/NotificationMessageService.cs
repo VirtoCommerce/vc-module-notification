@@ -21,11 +21,21 @@ namespace VirtoCommerce.NotificationsModule.Data.Services
     {
         private readonly Func<INotificationRepository> _repositoryFactory;
         private readonly IEventPublisher _eventPublisher;
+        private readonly INotificationMessageContentService _notificationMessageContentService;
 
         public NotificationMessageService(Func<INotificationRepository> repositoryFactory, IEventPublisher eventPublisher)
+            : this(repositoryFactory, eventPublisher, null)
+        {
+        }
+
+        public NotificationMessageService(
+            Func<INotificationRepository> repositoryFactory,
+            IEventPublisher eventPublisher,
+            INotificationMessageContentService notificationMessageContentService)
         {
             _repositoryFactory = repositoryFactory;
             _eventPublisher = eventPublisher;
+            _notificationMessageContentService = notificationMessageContentService;
         }
 
         public async Task<NotificationMessage[]> GetNotificationsMessageByIds(string[] ids)
@@ -43,11 +53,30 @@ namespace VirtoCommerce.NotificationsModule.Data.Services
         public async Task SaveNotificationMessagesAsync(NotificationMessage[] messages)
         {
             var validationResult = ValidateMessageProperties(messages);
+            await ProtectRenderedContentAsync(messages);
             await InnerSaveNotificationMessagesAsync(messages);
 
             if (!validationResult)
             {
                 throw new PlatformException("There are validation errors. Look at notification feeds.");
+            }
+        }
+
+        /// <summary>
+        /// Rendered content never reaches the journal, also when a message is saved directly instead of through the sender:
+        /// it is moved to the protected store and the message keeps only the reference.
+        /// </summary>
+        protected virtual async Task ProtectRenderedContentAsync(NotificationMessage[] messages)
+        {
+            if (_notificationMessageContentService == null)
+            {
+                return;
+            }
+
+            foreach (var message in messages.Where(x => !string.IsNullOrEmpty(x.GetRenderedContent())))
+            {
+                message.Id ??= Guid.NewGuid().ToString();
+                await _notificationMessageContentService.StoreAsync(message);
             }
         }
 
