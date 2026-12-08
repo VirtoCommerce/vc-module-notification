@@ -340,6 +340,63 @@ namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
             }
         }
 
+        [Theory]
+        [InlineData("!", "!!")]
+        [InlineData("-", "")]
+        public void NormalizeCriteria_KeywordsWithoutWords_ShareOneCacheKey(string keyword1, string keyword2)
+        {
+            var criteria1 = new NotificationSearchCriteria { Keyword = keyword1, Take = 20 };
+            var criteria2 = new NotificationSearchCriteria { Keyword = keyword2, Take = 20 };
+
+            Assert.True(TestNotificationSearchService.Normalize(criteria1));
+            Assert.True(TestNotificationSearchService.Normalize(criteria2));
+
+            Assert.Equal(criteria1.GetCacheKey(), criteria2.GetCacheKey());
+        }
+
+        [Fact]
+        public void NormalizeCriteria_TakeAboveMaximum_SharesCacheKeyWithMaximum()
+        {
+            var criteria1 = new NotificationSearchCriteria { Take = 100_000 };
+            var criteria2 = new NotificationSearchCriteria { Take = NotificationSearchService.MaxTake };
+
+            TestNotificationSearchService.Normalize(criteria1);
+            TestNotificationSearchService.Normalize(criteria2);
+
+            Assert.Equal(criteria1.GetCacheKey(), criteria2.GetCacheKey());
+        }
+
+        private sealed class TestNotificationSearchService() : NotificationSearchService(null, null, null)
+        {
+            public static bool Normalize(NotificationSearchCriteria criteria) => new TestNotificationSearchService().NormalizeCriteria(criteria);
+        }
+
+        [Fact]
+        public async Task SearchNotificationsAsync_TenantIdLongerThanStored_ReturnsEmptyWithoutQuery()
+        {
+            var service = CreateServiceWithLongLivedCache();
+
+            var result = await service.SearchNotificationsAsync(new NotificationSearchCriteria { TenantId = new string('x', 10_000), Take = 20 });
+
+            Assert.Equal(0, result.TotalCount);
+            _repositoryMock.Verify(x => x.Notifications, Times.Never);
+        }
+
+        private NotificationSearchService CreateServiceWithLongLivedCache()
+        {
+            _repositoryMock.Setup(r => r.Notifications).Returns(new List<NotificationEntity>().BuildMock());
+            _notificationServiceMock
+                .Setup(x => x.GetByIdsAsync(It.IsAny<string[]>(), It.IsAny<string>()))
+                .ReturnsAsync([]);
+
+            var cache = new PlatformMemoryCache(
+                new MemoryCache(new MemoryCacheOptions()),
+                Options.Create(new CachingOptions { CacheSlidingExpiration = TimeSpan.FromMinutes(5) }),
+                new Mock<ILogger<PlatformMemoryCache>>().Object);
+
+            return new NotificationSearchService(_repositoryFactory, _notificationServiceMock.Object, cache);
+        }
+
         private static IPlatformMemoryCache GetCache()
         {
             var defaultOptions = Options.Create(new CachingOptions() { CacheSlidingExpiration = TimeSpan.FromMilliseconds(10) });

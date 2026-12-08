@@ -60,12 +60,28 @@ public class SmtpEmailNotificationMessageSender : INotificationMessageSender
     protected virtual async Task SendMail(MimeMessage mailMsg)
     {
         using var client = new SmtpClient();
-        await client.ConnectAsync(_smtpOptions.SmtpServer, _smtpOptions.Port, _smtpOptions.ForceSslTls
-            ? SecureSocketOptions.SslOnConnect
-            : SecureSocketOptions.StartTlsWhenAvailable);
+        await client.ConnectAsync(_smtpOptions.SmtpServer, _smtpOptions.Port, GetSecureSocketOptions());
+
+        if (!client.IsSecure && !_smtpOptions.AllowInsecureConnection)
+        {
+            throw new InvalidOperationException("The SMTP connection is not encrypted.");
+        }
+
         await client.AuthenticateAsync(_smtpOptions.Login, _smtpOptions.Password);
         await client.SendAsync(mailMsg);
         await client.DisconnectAsync(quit: true);
+    }
+
+    protected virtual SecureSocketOptions GetSecureSocketOptions()
+    {
+        if (_smtpOptions.ForceSslTls)
+        {
+            return SecureSocketOptions.SslOnConnect;
+        }
+
+        return _smtpOptions.AllowInsecureConnection
+            ? SecureSocketOptions.StartTlsWhenAvailable
+            : SecureSocketOptions.StartTls;
     }
 
     protected virtual async Task SetupMailBody(EmailNotificationMessage emailNotificationMessage, MimeMessage mailMsg)

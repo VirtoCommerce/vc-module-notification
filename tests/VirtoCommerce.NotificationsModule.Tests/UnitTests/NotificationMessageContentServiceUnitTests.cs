@@ -72,6 +72,34 @@ public class NotificationMessageContentServiceUnitTests
         Assert.Empty(_repository.Store);
     }
 
+    [Theory]
+    [InlineData("[REDACTED]" + Secret)]
+    [InlineData("[REDACTED] content-ref:other-message " + Secret)]
+    public async Task StoreAsync_RenderedContentStartsWithMarker_IsStillProtected(string renderedContent)
+    {
+        var service = CreateService();
+        var message = CreateEmailMessage("ResetPasswordEmailNotification", renderedContent);
+
+        await service.StoreAsync(message);
+
+        Assert.Equal(ModuleConstants.MessageContent.CreateReference(message.Id), message.Body);
+        Assert.True(_repository.Store.ContainsKey(message.Id));
+    }
+
+    [Fact]
+    public async Task StoreAsync_OwnReference_IsNotStoredAgain()
+    {
+        var service = CreateService();
+        var message = CreateEmailMessage("ResetPasswordEmailNotification", Secret);
+        await service.StoreAsync(message);
+        var stored = _repository.Store[message.Id].ProtectedContent;
+
+        await service.StoreAsync(message);
+
+        Assert.Equal(stored, _repository.Store[message.Id].ProtectedContent);
+        Assert.Equal(ModuleConstants.MessageContent.CreateReference(message.Id), message.Body);
+    }
+
     [Fact]
     public async Task RestoreAsync_ReturnsOriginalContent_ForReference()
     {

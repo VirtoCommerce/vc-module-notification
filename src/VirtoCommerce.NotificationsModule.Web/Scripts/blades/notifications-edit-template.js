@@ -44,10 +44,10 @@ var layoutsExistCheckedAt = 0;
 angular.module('virtoCommerce.notificationsModule')
     .controller('virtoCommerce.notificationsModule.editTemplateController',
         ['$rootScope', '$scope', '$timeout', '$sce', '$location', '$translate', '$localStorage', 'virtoCommerce.notificationsModule.notificationsModuleApi',
-            'virtoCommerce.notificationsModule.notificationLayoutsApi', 'FileUploader', 'platformWebApp.bladeNavigationService', 'platformWebApp.dialogService',
+            'virtoCommerce.notificationsModule.notificationLayoutsApi', 'platformWebApp.bladeNavigationService', 'platformWebApp.dialogService',
             'platformWebApp.authService', 'platformWebApp.accounts', 'virtoCommerce.notificationsModule.sendTestEmailService',
         function ($rootScope, $scope, $timeout, $sce, $location, $translate, $localStorage, notifications,
-            layouts, FileUploader, bladeNavigationService, dialogService,
+            layouts, bladeNavigationService, dialogService,
             authService, accounts, sendTestEmailService) {
             var blade = $scope.blade;
             $scope.isValid = false;
@@ -252,6 +252,7 @@ angular.module('virtoCommerce.notificationsModule')
                     previewRequestsInFlight--;
                     if (requestId !== previewRequestId) { return; }
                     blade.previewError = null;
+                    // srcdoc binding needs trusted HTML; the preview iframe is sandboxed, so the e-mail can't run scripts
                     blade.previewHtml = $sce.trustAsHtml(`<html><body>${response.html}</body></html>`);
                 }, function (error) {
                     previewRequestsInFlight--;
@@ -687,27 +688,6 @@ angular.module('virtoCommerce.notificationsModule')
                 persistNotification();
             };
 
-            //todo
-            var contentType = 'image';//blade.contentType.substr(0, 1).toUpperCase() + blade.contentType.substr(1, blade.contentType.length - 1);
-            $scope.fileUploader = new FileUploader({
-                url: 'api/assets?folderUrl=cms-content/' + contentType + '/assets',
-                headers: { Accept: 'application/json' },
-                autoUpload: true,
-                removeAfterUpload: true,
-                onBeforeUploadItem: function (fileItem) {
-                    blade.isLoading = true;
-                },
-                onSuccessItem: function (fileItem, response, status, headers) {
-                    $scope.$broadcast('filesUploaded', { items: response });
-                },
-                onErrorItem: function (fileItem, response, status, headers) {
-                    bladeNavigationService.setError(fileItem._file.name + ' failed: ' + (response.message ? response.message : status), blade);
-                },
-                onCompleteAll: function () {
-                    blade.isLoading = false;
-                }
-            });
-
             function setTemplate() {
                 if (!blade.currentEntity) {
                     blade.currentEntity = { kind: blade.notification.kind };
@@ -870,7 +850,7 @@ angular.module('virtoCommerce.notificationsModule')
                         blade.sendTestEmail();
                     },
                     canExecuteMethod: canPreview,
-                    permission: 'notifications:templates:read'
+                    permission: 'notifications:update'
                 },
                 {
                     name: "notifications.commands.restore",

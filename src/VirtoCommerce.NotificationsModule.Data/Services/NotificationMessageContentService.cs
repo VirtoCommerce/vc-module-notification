@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using VirtoCommerce.NotificationsModule.Core;
 using VirtoCommerce.NotificationsModule.Core.Extensions;
 using VirtoCommerce.NotificationsModule.Core.Model;
 using VirtoCommerce.NotificationsModule.Core.Services;
@@ -37,7 +38,7 @@ public class NotificationMessageContentService(
     private async Task StoreInternalAsync(NotificationMessage message)
     {
         var content = message.GetRenderedContent();
-        if (string.IsNullOrEmpty(content) || NotificationMessageContentExtensions.IsRedacted(content))
+        if (string.IsNullOrEmpty(content) || IsAlreadyRedacted(message, content))
         {
             // Nothing rendered (the validator reports it), a kind without content, or already moved to the store.
             return;
@@ -70,6 +71,16 @@ public class NotificationMessageContentService(
         }
 
         message.SetContentReference();
+    }
+
+    /// <summary>
+    /// Only the exact marker values count as redacted. Rendered content that merely starts with the marker
+    /// (a template can print it) is still real content and is moved to the store.
+    /// </summary>
+    private static bool IsAlreadyRedacted(NotificationMessage message, string content)
+    {
+        return content == ModuleConstants.MessageContent.RedactedMarker ||
+               (!string.IsNullOrEmpty(message.Id) && content == ModuleConstants.MessageContent.CreateReference(message.Id));
     }
 
     public virtual Task<bool> TryRestoreAsync(NotificationMessage message)

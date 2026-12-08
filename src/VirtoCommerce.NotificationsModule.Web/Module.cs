@@ -84,6 +84,7 @@ namespace VirtoCommerce.NotificationsModule.Web
             serviceCollection.AddTransient<INotificationSender, NotificationSender>();
             serviceCollection.AddTransient<NotificationsExportImport>();
             serviceCollection.AddTransient<NotificationScriptObject>();
+            serviceCollection.AddOptions<EmailAttachmentOptions>().Bind(Configuration.GetSection("Notifications:Attachments"));
             serviceCollection.AddTransient<IEmailAttachmentService, EmailAttachmentService>();
 
             serviceCollection.AddTransient<RequestPasswordResetHandler>();
@@ -134,6 +135,11 @@ namespace VirtoCommerce.NotificationsModule.Web
                     }
             }
 
+            AddLiquidRenderer(serviceCollection);
+        }
+
+        private void AddLiquidRenderer(IServiceCollection serviceCollection)
+        {
             serviceCollection.AddLiquidRenderer(builder =>
             {
                 builder.AddCustomLiquidFilterType(typeof(TranslationFilter));
@@ -141,6 +147,11 @@ namespace VirtoCommerce.NotificationsModule.Web
                 builder.AddCustomLiquidFilterType(typeof(ArrayFilter));
                 builder.SetRendererLoopLimit(Configuration["Notifications:LiquidRenderOptions:LoopLimit"].TryParse(ModuleConstants.DefaultLiquidRendererLoopLimit));
                 builder.SetTemplateLanguage(Configuration["Notifications:LiquidRenderOptions:TemplateLanguage"]);
+                builder.Configure(options =>
+                {
+                    options.RenderTimeout = Configuration.GetValue("Notifications:LiquidRenderOptions:RenderTimeout", options.RenderTimeout);
+                    options.MaxOutputLength = Configuration.GetValue("Notifications:LiquidRenderOptions:MaxOutputLength", options.MaxOutputLength);
+                });
             });
         }
 
@@ -163,6 +174,8 @@ namespace VirtoCommerce.NotificationsModule.Web
             serviceCollection.AddRecurringJob<PurgeNotificationContentJob, PurgeNotificationContentPayload>(schedule => schedule
                 .WithId("Notifications.PurgeContent")
                 .FromSettings(ModuleConstants.Settings.Content.PurgeEnabled, ModuleConstants.Settings.Content.PurgeCron));
+            // Journal entries written before content isolation still hold their content: the system integrator redacts them once
+            // after the update by running the scripts in docs/journal-redaction.md. Nothing is redacted at startup or by a job.
             serviceCollection.AddRecurringJob<PurgeNotificationJournalJob, PurgeNotificationJournalPayload>(schedule => schedule
                 .WithId("Notifications.PurgeJournal")
                 .FromSettings(ModuleConstants.Settings.Journal.RetentionEnabled, ModuleConstants.Settings.Journal.PurgeCron));

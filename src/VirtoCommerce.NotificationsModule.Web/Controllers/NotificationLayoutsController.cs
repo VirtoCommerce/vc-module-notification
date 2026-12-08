@@ -18,13 +18,16 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
     {
         private readonly INotificationLayoutService _layoutService;
         private readonly INotificationLayoutSearchService _layoutSearchService;
+        private readonly IAuthorizationService _authorizationService;
 
         public NotificationLayoutsController(
             INotificationLayoutService layoutService,
-            INotificationLayoutSearchService layoutSearchService)
+            INotificationLayoutSearchService layoutSearchService,
+            IAuthorizationService authorizationService)
         {
             _layoutService = layoutService;
             _layoutSearchService = layoutSearchService;
+            _authorizationService = authorizationService;
         }
 
         [HttpGet]
@@ -50,7 +53,33 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
         [Authorize(ModuleConstants.Security.Permissions.Create)]
         public async Task<ActionResult<NotificationLayout>> CreateNotificationLayout([FromBody] NotificationLayout layout)
         {
-            await _layoutService.SaveChangesAsync(new[] { layout });
+            // Create only adds a new layout: existing and predefined layouts are changed through update.
+            layout.Id = null;
+
+            if (!string.IsNullOrEmpty(layout.Name))
+            {
+                var sameNameLayouts = await _layoutSearchService.SearchAsync(new NotificationLayoutSearchCriteria { Names = [layout.Name], Take = 1 });
+                if (sameNameLayouts.Results.Count > 0)
+                {
+                    return Conflict($"A notification layout named '{layout.Name}' already exists.");
+                }
+            }
+
+            var layouts = new List<NotificationLayout> { layout };
+
+            if (layout.IsDefault)
+            {
+                // The default layout wraps every e-mail and replaces the current default: that is an update.
+                var authorizationResult = await _authorizationService.AuthorizeAsync(User, null, ModuleConstants.Security.Permissions.Update);
+                if (!authorizationResult.Succeeded)
+                {
+                    return Forbid();
+                }
+
+                await AddCurrentDefaultLayoutAsync(layouts);
+            }
+
+            await _layoutService.SaveChangesAsync(layouts);
             return Ok(layout);
         }
 
@@ -64,14 +93,7 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
 
             if (layout.IsDefault)
             {
-                var layoutSearchResult = await _layoutSearchService.SearchAsync(new NotificationLayoutSearchCriteria() { IsDefault = true });
-                var defaultLayout = layoutSearchResult.Results.FirstOrDefault();
-
-                if (defaultLayout != null)
-                {
-                    defaultLayout.IsDefault = false;
-                    layouts.Add(defaultLayout);
-                }
+                await AddCurrentDefaultLayoutAsync(layouts);
             }
 
             await _layoutService.SaveChangesAsync(layouts);
@@ -113,6 +135,18 @@ namespace VirtoCommerce.NotificationsModule.Web.Controllers
 
             await _layoutService.DeleteAsync(new[] { id });
             return NoContent();
+        }
+
+        private async Task AddCurrentDefaultLayoutAsync(List<NotificationLayout> layouts)
+        {
+            var layoutSearchResult = await _layoutSearchService.SearchAsync(new NotificationLayoutSearchCriteria() { IsDefault = true });
+            var defaultLayout = layoutSearchResult.Results.FirstOrDefault();
+
+            if (defaultLayout != null)
+            {
+                defaultLayout.IsDefault = false;
+                layouts.Add(defaultLayout);
+            }
         }
     }
 }

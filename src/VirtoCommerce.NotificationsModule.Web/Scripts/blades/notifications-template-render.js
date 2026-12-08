@@ -52,6 +52,7 @@ angular.module('virtoCommerce.notificationsModule')
                 notificationLayoutId: blade.currentEntity.notificationLayoutId
             }, function (response) {
                 $scope.error = null;
+                // srcdoc binding needs trusted HTML; the preview iframe is sandboxed, so the e-mail can't run scripts
                 blade.originHtml = $sce.trustAsHtml("<html><body>" + response.html + "</body></html>");
             }, function (error) {
                 $scope.error = error;
@@ -81,7 +82,7 @@ angular.module('virtoCommerce.notificationsModule')
             canExecuteMethod: function () {
                 return true;
             },
-            permission: 'notifications:templates:read'
+            permission: 'notifications:update'
         }];
 
 
