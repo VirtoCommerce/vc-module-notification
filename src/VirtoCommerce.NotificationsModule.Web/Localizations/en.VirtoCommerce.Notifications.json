@@ -109,7 +109,6 @@
         }
       },
       "notification-layout-details": {
-        "title": "{{ name }}",
         "title-new": "Create notification layout",
         "subtitle": "Edit layout",
         "labels": {

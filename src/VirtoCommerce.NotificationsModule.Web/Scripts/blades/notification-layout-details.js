@@ -40,8 +40,8 @@ angular.module('virtoCommerce.notificationsModule')
                     blade.originalEntity = data;
 
                     if (!blade.isNew) {
-                        blade.title = 'notifications.blades.notification-layout-details.title';
-                        blade.titleValues = { name: blade.currentEntity.name };
+                        // a stored name is shown as plain text (AdminAngularJs translates only translation keys)
+                        blade.title = blade.currentEntity.name;
                     }
 
                     blade.isLoading = false;
