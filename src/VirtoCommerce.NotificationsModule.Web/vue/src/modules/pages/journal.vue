@@ -67,9 +67,7 @@
         sortable
       >
         <template #body="{ data }">
-          <div class="tw-inline-flex">
-            <VcStatus :variant="statusVariant(data.status)">{{ statusLabel(data.status) }}</VcStatus>
-          </div>
+          <VcStatus :variant="statusVariant(data.status)">{{ statusLabel(data.status) }}</VcStatus>
         </template>
       </VcColumn>
     </VcDataTable>
@@ -87,8 +85,8 @@ import {
   useLoading,
   useTableSearch,
   notification,
-  type GlobalFilterConfig,
   type IBladeToolbar,
+  type SearchBarField,
 } from "@vc-shell/framework";
 import { VcBlade, VcColumn, VcDataTable, VcStatus } from "@vc-shell/framework/ui";
 import { computed, onMounted, ref, watch } from "vue";
@@ -140,27 +138,27 @@ const statusLabel = (status?: string) => t(`NOTIFICATIONS.MESSAGE_STATUS.${(stat
 // on the global journal (a type's own journal is already scoped to it).
 const notificationTypes = ref<string[]>([]);
 const filters = ref<{ notificationType?: string; status?: string; startDate?: Date; endDate?: Date }>({});
-// the search bar takes toggle fields, which vc-shell 2.13 does not yet type in GlobalFilterConfig
-const globalFilters = computed(
-  () =>
-    [
-      !options.value?.notificationType && {
-        id: "notificationType",
-        label: t("NOTIFICATIONS.PAGES.JOURNAL.COLUMNS.NOTIFICATION"),
-        filter: { options: notificationTypes.value.map((x) => ({ value: x, label: displayName(x) })) },
-      },
-      {
-        id: "status",
-        label: t("NOTIFICATIONS.PAGES.JOURNAL.COLUMNS.STATUS"),
-        filter: { options: statuses.map((s) => ({ value: s, label: statusLabel(s) })) },
-      },
-      {
-        id: "createdDate",
-        label: t("NOTIFICATIONS.PAGES.JOURNAL.COLUMNS.CREATED"),
-        filter: { range: ["startDate", "endDate"] },
-      },
-    ].filter(Boolean) as unknown as GlobalFilterConfig[],
-);
+const globalFilters = computed<SearchBarField[]>(() => [
+  ...(options.value?.notificationType
+    ? []
+    : [
+        {
+          id: "notificationType",
+          label: t("NOTIFICATIONS.PAGES.JOURNAL.COLUMNS.NOTIFICATION"),
+          filter: { options: notificationTypes.value.map((x) => ({ value: x, label: displayName(x) })) },
+        },
+      ]),
+  {
+    id: "status",
+    label: t("NOTIFICATIONS.PAGES.JOURNAL.COLUMNS.STATUS"),
+    filter: { options: statuses.map((s) => ({ value: s, label: statusLabel(s) })) },
+  },
+  {
+    id: "createdDate",
+    label: t("NOTIFICATIONS.PAGES.JOURNAL.COLUMNS.CREATED"),
+    filter: { range: ["startDate", "endDate"] },
+  },
+]);
 
 // the search bar sends days (YYYY-MM-DD, both ends included); the API compares times, so the end is that day's last moment
 const localDay = (ymd: unknown, endOfDay = false) => {
