@@ -40,6 +40,15 @@ namespace VirtoCommerce.NotificationsModule.Smtp
         public bool ForceSslTls { get; set; }
 
         /// <summary>
+        /// Allow sending over an unencrypted connection when the server doesn't offer STARTTLS.
+        /// <remarks>
+        /// Off by default: the connection must be encrypted, so credentials and messages are never sent in clear text.
+        /// Enable only for a local development server.
+        /// </remarks>
+        /// </summary>
+        public bool AllowInsecureConnection { get; set; }
+
+        /// <summary>
         /// Custom headers for email messages
         /// </summary>
         public IDictionary<string, string> CustomHeaders { get; set; }

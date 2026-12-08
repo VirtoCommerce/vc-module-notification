@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
 using Moq;
+using VirtoCommerce.NotificationsModule.Core.Exceptions;
 using Newtonsoft.Json.Linq;
 using Scriban.Runtime;
 using VirtoCommerce.AssetsModule.Core.Assets;
@@ -62,6 +63,119 @@ namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
                 AbstractTypeFactory<NotificationScriptObject>.OverrideType<NotificationScriptObject, NotificationScriptObject>()
                     .WithFactory(() => new NotificationScriptObject(_translationServiceMock.Object, _blobUrlResolverMock.Object));
             }
+        }
+
+        [Fact(Timeout = 30000)]
+        public async Task Render_LoopsLongerThanRenderTimeout_Throws()
+        {
+            // Without the timeout the template takes 50 seconds
+            var renderer = CreateRenderer(new LiquidRenderOptions { RenderTimeout = TimeSpan.FromMilliseconds(300) }, typeof(SlowTestFilter));
+            var context = new NotificationRenderContext
+            {
+                Template = "{% for a in (1..1000) %}{{ 'x' | pause }}{% endfor %}",
+            };
+
+            await Assert.ThrowsAsync<NotificationTemplateRenderException>(() => renderer.RenderAsync(context));
+        }
+
+        [Fact(Timeout = 30000)]
+        public async Task Render_OutputLongerThanLimit_Throws()
+        {
+            var renderer = CreateRenderer(new LiquidRenderOptions { MaxOutputLength = 1000 });
+            var context = new NotificationRenderContext
+            {
+                Template = "{% for a in (1..2000) %}x{% endfor %}",
+            };
+
+            await Assert.ThrowsAsync<NotificationTemplateRenderException>(() => renderer.RenderAsync(context));
+        }
+
+        [Fact]
+        public async Task Render_OutputWithinLimit_Rendered()
+        {
+            var renderer = CreateRenderer(new LiquidRenderOptions { MaxOutputLength = 1000 });
+            var context = new NotificationRenderContext
+            {
+                Template = "{% for a in (1..1000) %}x{% endfor %}",
+            };
+
+            var result = await renderer.RenderAsync(context);
+
+            Assert.Equal(1000, result.Length);
+        }
+
+        [Fact(Timeout = 30000)]
+        public async Task Render_TranslateKeyWithBacktrackingRegex_ReturnsKeyWithoutHanging()
+        {
+            const string key = @"$..[?(@ =~ /^(\w+\s?)*$/)]";
+            _translationServiceMock
+                .Setup(x => x.GetTranslationDataForLanguage(It.IsAny<string>()))
+                .Returns(JObject.FromObject(new { text = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!" }));
+            var context = new NotificationRenderContext
+            {
+                Template = "{{ translation_key | translate: 'en' }}",
+                Model = new TranslationKeyModel { TranslationKey = key },
+            };
+
+            var result = await _liquidTemplateRenderer.RenderAsync(context);
+
+            Assert.Equal(key, result);
+        }
+
+        [Fact]
+        public async Task Render_ShippedResetPasswordTemplate_EncodesUrlInAttribute()
+        {
+            var template = await System.IO.File.ReadAllTextAsync(FindShippedTemplate("ResetPasswordEmailNotification_body.html"), TestContext.Current.CancellationToken);
+            var context = new NotificationRenderContext
+            {
+                Template = template,
+                Model = new Core.Types.ResetPasswordEmailNotification { Url = "https://shop.example/reset?a=1&b=\"><script>alert(1)</script>" },
+            };
+
+            var result = await _liquidTemplateRenderer.RenderAsync(context);
+
+            Assert.DoesNotContain("<script>", result);
+            Assert.Contains("href=\"https://shop.example/reset?a=1&amp;b=&quot;&gt;&lt;script&gt;", result);
+        }
+
+        private static string FindShippedTemplate(string fileName)
+        {
+            for (var directory = new System.IO.DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
+            {
+                var path = System.IO.Path.Combine(directory.FullName, "src", "VirtoCommerce.NotificationsModule.Web", "NotificationTemplates", fileName);
+                if (System.IO.File.Exists(path))
+                {
+                    return path;
+                }
+            }
+
+            throw new System.IO.FileNotFoundException(fileName);
+        }
+
+        public class TranslationKeyModel
+        {
+            public string TranslationKey { get; set; }
+        }
+
+        public static class SlowTestFilter
+        {
+            public static string Pause(string value)
+            {
+                System.Threading.Thread.Sleep(50);
+                return value;
+            }
+        }
+
+        private LiquidTemplateRenderer CreateRenderer(LiquidRenderOptions options, params Type[] extraFilterTypes)
+        {
+            var layoutSearchService = new Mock<INotificationLayoutSearchService>();
+            layoutSearchService
+                .Setup(x => x.SearchAsync(It.IsAny<NotificationLayoutSearchCriteria>(), It.IsAny<bool>()))
+                .ReturnsAsync(new NotificationLayoutSearchResult { Results = new List<NotificationLayout>() });
+
+            options.CustomFilterTypes = [typeof(UrlFilters), typeof(TranslationFilter), typeof(ArrayFilter), .. extraFilterTypes];
+
+            return new LiquidTemplateRenderer(Options.Create(options), () => new LayoutTemplateLoader(_notificationLayoutServiceMock.Object), layoutSearchService.Object);
         }
 
         [Theory, MemberData(nameof(TranslateData))]
