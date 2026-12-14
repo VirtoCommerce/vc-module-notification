@@ -55,30 +55,41 @@ public class EmailAttachmentService : IEmailAttachmentService
             Uri.TryCreate(attachment.Url, UriKind.Absolute, out var uri) &&
             IsHttpScheme(uri.Scheme))
         {
-            if (IsAssetUrl(uri))
-            {
-                // An asset of the platform: read from the storage, with the dot segments of the path resolved
-                var assetStream = await _blobStorageProvider.OpenReadAsync(uri.AbsoluteUri);
-
-                return new SizeLimitedStream(assetStream, maxSize, () => TooLarge(attachment, maxSize));
-            }
-
-            // Absolute Http URL: Download file from uri
-            var httpClient = _httpClientFactory.CreateClient(AttachmentHttpClient.Name);
-            var response = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead);
-            response.EnsureSuccessStatusCode();
-
-            var contentLength = response.Content.Headers.ContentLength;
-            if (contentLength > maxSize)
-            {
-                response.Dispose();
-                throw TooLarge(attachment, maxSize);
-            }
-
-            return new SizeLimitedStream(await response.Content.ReadAsStreamAsync(), maxSize, () => TooLarge(attachment, maxSize));
+            return IsAssetUrl(uri)
+                ? await OpenAssetAsync(attachment, uri, maxSize)
+                : await DownloadAsync(attachment, uri, maxSize);
         }
 
-        // Local file: Open file stream from an allowed folder
+        return await OpenLocalFileAsync(attachment, maxSize);
+    }
+
+    // An asset of the platform: read from the storage, with the dot segments of the path resolved
+    private async Task<Stream> OpenAssetAsync(EmailAttachment attachment, Uri uri, long maxSize)
+    {
+        var assetStream = await _blobStorageProvider.OpenReadAsync(uri.AbsoluteUri);
+
+        return new SizeLimitedStream(assetStream, maxSize, () => TooLarge(attachment, maxSize));
+    }
+
+    // Absolute Http URL: Download file from uri
+    private async Task<Stream> DownloadAsync(EmailAttachment attachment, Uri uri, long maxSize)
+    {
+        var httpClient = _httpClientFactory.CreateClient(AttachmentHttpClient.Name);
+        var response = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead);
+        response.EnsureSuccessStatusCode();
+
+        if (response.Content.Headers.ContentLength > maxSize)
+        {
+            response.Dispose();
+            throw TooLarge(attachment, maxSize);
+        }
+
+        return new SizeLimitedStream(await response.Content.ReadAsStreamAsync(), maxSize, () => TooLarge(attachment, maxSize));
+    }
+
+    // Local file: Open file stream from an allowed folder
+    private async Task<Stream> OpenLocalFileAsync(EmailAttachment attachment, long maxSize)
+    {
         var filePath = GetAllowedLocalPath(attachment.Url.EmptyToNull() ?? attachment.FileName)
             ?? throw new InvalidOperationException($"Attachment '{attachment.FileName}' is not in an allowed location.");
         var fileStream = File.OpenRead(filePath);
