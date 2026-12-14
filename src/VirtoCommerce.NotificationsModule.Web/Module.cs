@@ -16,6 +16,7 @@ using VirtoCommerce.NotificationsModule.Core.Services;
 using VirtoCommerce.NotificationsModule.Core.Types;
 using VirtoCommerce.NotificationsModule.Data.BackgroundJobs;
 using VirtoCommerce.NotificationsModule.Data.ExportImport;
+using VirtoCommerce.NotificationsModule.Data.Http;
 using VirtoCommerce.NotificationsModule.Data.Handlers;
 using VirtoCommerce.NotificationsModule.Data.Model;
 using VirtoCommerce.NotificationsModule.Data.MySql;
@@ -86,6 +87,7 @@ namespace VirtoCommerce.NotificationsModule.Web
             serviceCollection.AddTransient<NotificationScriptObject>();
             serviceCollection.AddOptions<EmailAttachmentOptions>().Bind(Configuration.GetSection("Notifications:Attachments"));
             serviceCollection.AddTransient<IEmailAttachmentService, EmailAttachmentService>();
+            AttachmentHttpClient.Register(serviceCollection);
 
             serviceCollection.AddTransient<RequestPasswordResetHandler>();
 
