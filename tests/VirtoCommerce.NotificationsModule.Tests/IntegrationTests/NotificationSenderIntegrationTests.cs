@@ -232,7 +232,8 @@ namespace VirtoCommerce.NotificationsModule.Tests.IntegrationTests
                 MimeType = "image/png",
             });
 
-            var attachmentService = new EmailAttachmentService(_httpClientFactory);
+            var attachmentService = new EmailAttachmentService(_httpClientFactory,
+                Microsoft.Extensions.Options.Options.Create(new EmailAttachmentOptions { AllowedLocalPaths = [System.IO.Directory.GetCurrentDirectory()] }));
 
             _messageServiceMock
                 .Setup(x => x.GetNotificationsMessageByIds(It.IsAny<string[]>()))
