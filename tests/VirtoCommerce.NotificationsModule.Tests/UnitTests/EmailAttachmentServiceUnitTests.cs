@@ -7,7 +7,9 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
 using Moq;
 using Moq.Protected;
+using VirtoCommerce.AssetsModule.Core.Assets;
 using VirtoCommerce.NotificationsModule.Core.Model;
+using VirtoCommerce.NotificationsModule.Data.Http;
 using VirtoCommerce.NotificationsModule.Data.Services;
 using Xunit;
 
@@ -21,7 +23,9 @@ public class EmailAttachmentServiceUnitTests
     public EmailAttachmentServiceUnitTests()
     {
         _httpClientFactoryMock = new Mock<IHttpClientFactory>();
-        _emailAttachmentService = new EmailAttachmentService(_httpClientFactoryMock.Object);
+        // Local files are attached from the allowed folders only: the temp folder and the current directory here
+        _emailAttachmentService = new EmailAttachmentService(_httpClientFactoryMock.Object,
+            Options.Create(new EmailAttachmentOptions { AllowedLocalPaths = [Path.GetTempPath(), Directory.GetCurrentDirectory()] }));
     }
 
     [Fact]
@@ -158,9 +162,109 @@ public class EmailAttachmentServiceUnitTests
         Assert.Equal(10, memoryStream.Length);
     }
 
+    [Fact]
+    public async Task GetStreamAsync_LocalFile_WithoutAllowedFolders_IsRefused()
+    {
+        var fileName = Path.GetTempFileName();
+        try
+        {
+            var service = new EmailAttachmentService(_httpClientFactoryMock.Object);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetStreamAsync(new EmailAttachment { FileName = fileName }));
+        }
+        finally
+        {
+            File.Delete(fileName);
+        }
+    }
+
+    [Fact]
+    public async Task GetStreamAsync_LocalFileOutsideTheAllowedFolders_IsRefused()
+    {
+        var allowedFolder = Directory.CreateTempSubdirectory().FullName;
+        var outsideFile = Path.GetTempFileName();
+        try
+        {
+            var service = new EmailAttachmentService(_httpClientFactoryMock.Object,
+                Options.Create(new EmailAttachmentOptions { AllowedLocalPaths = [allowedFolder] }));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetStreamAsync(new EmailAttachment { FileName = outsideFile }));
+            // A path that starts in the allowed folder and leaves it
+            var escaping = Path.Combine(allowedFolder, "..", Path.GetFileName(outsideFile));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetStreamAsync(new EmailAttachment { Url = escaping }));
+            // A folder whose name only starts like the allowed one
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetStreamAsync(new EmailAttachment { Url = allowedFolder + "-other" + Path.DirectorySeparatorChar + "file.txt" }));
+        }
+        finally
+        {
+            File.Delete(outsideFile);
+            Directory.Delete(allowedFolder);
+        }
+    }
+
+    [Theory]
+    [InlineData(@"\\server\share\file.txt")]
+    [InlineData("//server/share/file.txt")]
+    public async Task GetStreamAsync_NetworkPath_IsRefused(string path)
+    {
+        // Refused even when the network folder is listed as allowed
+        var service = new EmailAttachmentService(_httpClientFactoryMock.Object,
+            Options.Create(new EmailAttachmentOptions { AllowedLocalPaths = [@"\\server\share", "//server/share"] }));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetStreamAsync(new EmailAttachment { Url = path }));
+    }
+
+    [Fact]
+    public async Task GetStreamAsync_AssetUrl_IsReadFromTheStorage_WithoutDownloading()
+    {
+        var blobStorageProvider = new Mock<IBlobStorageProvider>();
+        blobStorageProvider.Setup(x => x.OpenReadAsync("https://platform.example.com/assets/files/doc.pdf")).ReturnsAsync(new MemoryStream([1, 2, 3]));
+        var service = CreateServiceWithStorage(blobStorageProvider.Object);
+
+        await using var stream = await service.GetStreamAsync(new EmailAttachment { Url = "https://platform.example.com/assets/files/doc.pdf" });
+        using var memoryStream = new MemoryStream();
+        await stream.CopyToAsync(memoryStream, TestContext.Current.CancellationToken);
+
+        Assert.Equal([1, 2, 3], memoryStream.ToArray());
+        _httpClientFactoryMock.Verify(x => x.CreateClient(It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetStreamAsync_AssetUrlLeavingTheStorage_IsNotReadFromTheStorage()
+    {
+        // The dot segments are resolved first: this address is outside the storage, so it is downloaded as any other address
+        var blobStorageProvider = new Mock<IBlobStorageProvider>();
+        SetupHttpResponse(new StringContent("downloaded"));
+        var service = CreateServiceWithStorage(blobStorageProvider.Object);
+
+        await using var stream = await service.GetStreamAsync(new EmailAttachment { Url = "https://platform.example.com/assets/../appsettings.json" });
+
+        blobStorageProvider.Verify(x => x.OpenReadAsync(It.IsAny<string>()), Times.Never);
+        _httpClientFactoryMock.Verify(x => x.CreateClient(AttachmentHttpClient.Name), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetStreamAsync_Url_IsDownloadedWithThePublicAddressClient()
+    {
+        SetupHttpResponse(new StringContent("content"));
+
+        await using var stream = await _emailAttachmentService.GetStreamAsync(new EmailAttachment { Url = "https://example.com/file.txt" });
+
+        _httpClientFactoryMock.Verify(x => x.CreateClient(AttachmentHttpClient.Name), Times.Once);
+    }
+
+    private EmailAttachmentService CreateServiceWithStorage(IBlobStorageProvider blobStorageProvider)
+    {
+        var blobUrlResolver = new Mock<IBlobUrlResolver>();
+        blobUrlResolver.Setup(x => x.GetAbsoluteUrl("/")).Returns("https://platform.example.com/assets/");
+
+        return new EmailAttachmentService(_httpClientFactoryMock.Object, Options.Create(new EmailAttachmentOptions()), blobStorageProvider, blobUrlResolver.Object);
+    }
+
     private EmailAttachmentService CreateServiceWithLimit(long maxSize)
     {
-        return new EmailAttachmentService(_httpClientFactoryMock.Object, Options.Create(new EmailAttachmentOptions { MaxSize = maxSize }));
+        return new EmailAttachmentService(_httpClientFactoryMock.Object,
+            Options.Create(new EmailAttachmentOptions { MaxSize = maxSize, AllowedLocalPaths = [Path.GetTempPath()] }));
     }
 
     private void SetupHttpResponse(HttpContent content)

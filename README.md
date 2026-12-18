@@ -329,13 +329,27 @@ The `translate` filter looks up a key such as `'order.subject'` (dotted, with op
 {
   "Notifications": {
     "Attachments": {
-      "MaxSize": 20971520
+      "MaxSize": 20971520,
+      "AllowedLocalPaths": [ "App_Data/Attachments" ],
+      "AllowedInternalHosts": [ "files.internal" ]
     }
   }
 }
 ```
 
-`MaxSize` is the maximum size of one e-mail attachment in bytes (20 MB by default; 0 turns the limit off). A message with a larger attachment fails to send. `IEmailAttachmentService.GetStreamAsync` returns a forward-only stream.
+| Option | Default | Description |
+|--------|---------|-------------|
+| `MaxSize` | `20971520` | Maximum size of one e-mail attachment in bytes (20 MB); 0 turns the limit off. A message with a larger attachment fails to send. |
+| `AllowedLocalPaths` | empty | Folders that local file attachments may be read from; a relative folder is relative to the platform's current directory. Empty: local files are not attached. Network (UNC) paths are never read. |
+| `AllowedInternalHosts` | empty | Internal hosts (host names or IP addresses, IPv6 with or without brackets) that attachments may be downloaded from. Any other host must resolve to a public address. Downloads do not go through a system proxy. |
+
+Where an attachment is read from:
+
+* an address in the platform's asset storage (the configured blob storage) is read from the storage, not downloaded;
+* any other `http` or `https` address is downloaded, from a public host or an allowed internal host;
+* anything else is a local file, read only from an allowed folder.
+
+A message that has an attachment that is not allowed fails to send. This also applies to messages resent from the notification feed. `IEmailAttachmentService.GetStreamAsync` returns a forward-only stream.
 
 Attachments are added by server-side code only. The `api/notifications/send`, `api/notifications/schedule` and `api/notifications/{type}/templates/{language}/sharepreview` endpoints ignore attachments in the request.
 
