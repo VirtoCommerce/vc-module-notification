@@ -195,6 +195,48 @@ namespace VirtoCommerce.NotificationsModule.Tests.UnitTests
             Assert.Equal("subj test", result);
         }
 
+        [Theory]
+        [InlineData("$..[?(@ =~ /a/ || @ =~ /b/ || @ =~ /c/)]")]
+        [InlineData("$..subject1")]
+        [InlineData("order.*")]
+        [InlineData("$.order[?(@.subject1 == 'subj')]")]
+        public async Task Render_TranslateKeyWithJsonPathOperators_IsNotEvaluated(string key)
+        {
+            // A translation key is a path to one text; filters, wildcards and deep scans are not evaluated
+            _translationServiceMock
+                .Setup(x => x.GetTranslationDataForLanguage("en"))
+                .Returns(JObject.FromObject(new { order = new { subject1 = "subj" } }));
+            var context = new NotificationRenderContext
+            {
+                Template = "{{ key | translate: 'en' }}",
+                Model = new { Key = key },
+            };
+
+            var result = await _liquidTemplateRenderer.RenderAsync(context);
+
+            Assert.Equal(key, result);
+        }
+
+        [Theory]
+        [InlineData("order.subject1")]
+        [InlineData("$.order.subject1")]
+        [InlineData("order['subject1']")]
+        public async Task Render_TranslatePlainKey_IsTranslated(string key)
+        {
+            _translationServiceMock
+                .Setup(x => x.GetTranslationDataForLanguage("en"))
+                .Returns(JObject.FromObject(new { order = new { subject1 = "subj" } }));
+            var context = new NotificationRenderContext
+            {
+                Template = "{{ key | translate: 'en' }}",
+                Model = new { Key = key },
+            };
+
+            var result = await _liquidTemplateRenderer.RenderAsync(context);
+
+            Assert.Equal("subj", result);
+        }
+
         [Fact]
         public async Task Render_LanguageIsEmptyString()
         {
