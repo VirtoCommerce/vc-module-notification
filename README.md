@@ -321,6 +321,8 @@ Configure the Liquid template renderer:
 | `RenderTimeout` | `00:00:30` | Maximum time to render one template; `00:00:00` turns the limit off |
 | `MaxOutputLength` | 10485760 | Maximum length of a rendered template in characters; 0 turns the limit off |
 
+The `translate` filter looks up a key such as `'order.subject'` (dotted, with optional `$.` prefix, `['name']` or `[0]`) in the translations of the language. A key with JSONPath filters, wildcards or a deep scan (`?`, `(`, `)`, `=`, `~`, `*`, `@`, `|`, `&`, `!`, `<`, `>`, `..`) is not evaluated and is rendered as written.
+
 #### Attachment Options
 
 ```json
