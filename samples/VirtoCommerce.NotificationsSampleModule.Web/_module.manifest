@@ -2,7 +2,7 @@
 <module>
     <id>VirtoCommerce.NotificationsSample</id>
     <version>3.0.0</version>
-    <platformVersion>3.0.0</platformVersion>
+    <platformVersion>3.1113.0</platformVersion>
     <dependencies>
         <dependency id="VirtoCommerce.Notifications" version="3.0.0" />
     </dependencies>
